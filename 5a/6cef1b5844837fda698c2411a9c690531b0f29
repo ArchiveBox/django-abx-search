@@ -1,0 +1,144 @@
+django_abx_search/language/search.py
+  s_1af5f0128e4355::t_bc0a81eee4a879 10
+  s_1af5f0128e4355::t_557ba3bb72a141 1-9,11-290
+README.md
+  s_d71044dcd6ecd6::t_5fa8b18bc75b83 2-6,8-57,59-72,77-85,87-588
+  s_d71044dcd6ecd6::t_a3e4e7c849542f 7,73-76
+  s_d71044dcd6ecd6::t_c9adf956d5b59b 58,86
+  s_d71044dcd6ecd6::t_79a8612b46e95d 1
+tests/settings.py
+  s_1af5f0128e4355::t_bc0a81eee4a879 4
+  s_1af5f0128e4355::t_dac5f96f7fab92 1-3,5-48
+tests/urls.py
+  s_1af5f0128e4355::t_bc0a81eee4a879 1-132
+.github/workflows/tests.yml
+  s_1af5f0128e4355::t_9c4eac730ac702 1-61
+.gitignore
+  s_1af5f0128e4355::t_81d2dd352af52e 1-7
+LICENSE
+  s_1af5f0128e4355::t_9486901f601ce6 1-21
+bin/screenshots.sh
+  s_1af5f0128e4355::t_6fe38e0548f96f 1-137
+django_abx_search/__init__.py
+  s_1af5f0128e4355::t_f990d0d0babe92 1-136
+django_abx_search/backends/__init__.py
+  s_1af5f0128e4355::t_95f67515ecc68e 1-308
+django_abx_search/change_list/static/django_abx_search/change_list/change_list.css
+  s_1af5f0128e4355::t_0e171cac151fe0 1-89
+django_abx_search/change_list/static/django_abx_search/change_list/change_list.js
+  s_1af5f0128e4355::t_5e31797661ef46 1-19
+django_abx_search/change_list/static/django_abx_search/change_list/controls.css
+  s_1af5f0128e4355::t_b5173d30901267 1-575
+django_abx_search/change_list/static/django_abx_search/change_list/controls.js
+  s_1af5f0128e4355::t_a756a59426cc0b 1-311
+django_abx_search/change_list/templates/django_abx_search/change_list/action_buttons.html
+  s_1af5f0128e4355::t_02148a157bfc17 1-19
+django_abx_search/change_list/templates/django_abx_search/change_list/action_icon.html
+  s_1af5f0128e4355::t_8d3ad8981fdc3c 1-18
+django_abx_search/change_list/templates/django_abx_search/change_list/action_summary.html
+  s_1af5f0128e4355::t_c9b62c8fee7e78 1-42
+django_abx_search/change_list/templates/django_abx_search/change_list/actions.html
+  s_1af5f0128e4355::t_3ffe95dae96e0c 1-39
+django_abx_search/change_list/templates/django_abx_search/change_list/base.html
+  s_1af5f0128e4355::t_fc82d6da50c167 1-64
+django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html
+  s_1af5f0128e4355::t_f1e91959a40b28 1-13
+django_abx_search/change_list/templates/django_abx_search/change_list/change_list_panel.html
+  s_1af5f0128e4355::t_a52ee40d6e989b 1-40
+django_abx_search/change_list/templates/django_abx_search/change_list/filters.html
+  s_1af5f0128e4355::t_f67d05109daa1a 1-26
+django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html
+  s_1af5f0128e4355::t_665332dab217cd 1-50
+django_abx_search/change_list/templates/django_abx_search/change_list/selection_menu.html
+  s_1af5f0128e4355::t_d91b704d6d6b64 1-17
+django_abx_search/change_list/templatetags/admin_change_list.py
+  s_1af5f0128e4355::t_69d1165ae9591b 1-46
+django_abx_search/language/__init__.py
+  s_1af5f0128e4355::t_0d1aa002f3ec72 1-438
+django_abx_search/pagination/db.py
+  s_1af5f0128e4355::t_c856e338aacc6f 1-38
+django_abx_search/pagination/models.py
+  s_1af5f0128e4355::t_15104f72c9bc6f 1-109
+django_abx_search/pagination/paginators.py
+  s_1af5f0128e4355::t_6553bb43c8816c 1-251
+django_abx_search/pagination/prefetch.py
+  s_1af5f0128e4355::t_d9df9273e3f2e5 1-363
+django_abx_search/pagination/search.py
+  s_1af5f0128e4355::t_666d830f863107 1-351
+django_abx_search/static/django_abx_search/field.css
+  s_1af5f0128e4355::t_6bcb98c126fae6 1-117
+django_abx_search/static/django_abx_search/field.js
+  s_1af5f0128e4355::t_53d014c60467cc 1-643
+django_abx_search/static/django_abx_search/icons.svg
+  s_1af5f0128e4355::t_a8e140ea89cb9e 1
+django_abx_search/static/django_abx_search/pagination.css
+  s_1af5f0128e4355::t_f490a063993043 1-43
+django_abx_search/static/django_abx_search/search_stream.js
+  s_1af5f0128e4355::t_eceda0a3506961 1-655
+django_abx_search/stream/__init__.py
+  s_1af5f0128e4355::t_a20e99e1bf6f1c 1-497
+django_abx_search/stream/progress.py
+  s_1af5f0128e4355::t_b74b565b28d947 1-75
+django_abx_search/templates/django_abx_search/field.html
+  s_1af5f0128e4355::t_c8eb9761603b7a 1-30
+django_abx_search/templates/django_abx_search/pagination.html
+  s_1af5f0128e4355::t_878e2217b8a008 1-16
+django_abx_search/templatetags/search_field.py
+  s_1af5f0128e4355::t_cfe5faf8cba325 1-53
+pyproject.toml
+  s_1af5f0128e4355::t_ce85a539228a4b 1-31
+tests/catalog/models.py
+  s_1af5f0128e4355::t_b44f6118cb498b 1-44
+tests/providers.py
+  s_1af5f0128e4355::t_8320b2c0089839 1-43
+tests/templates/books.html
+  s_1af5f0128e4355::t_24692f063910b8 1-30
+tests/templates/change_list.html
+  s_1af5f0128e4355::t_efb2f6c8a5db41 1-53
+tests/templates/pagination.html
+  s_1af5f0128e4355::t_6d69ecfb535b5f 1-35
+tests/templates/rows.html
+  s_1af5f0128e4355::t_e9d932f5a25fc8 1-6
+tests/templates/stream.html
+  s_1af5f0128e4355::t_7c16ebcb9fef1c 1-52
+tests/test_change_list.py
+  s_1af5f0128e4355::t_d396a29bab6371 1-203
+tests/test_operator_field_ui.py
+  s_1af5f0128e4355::t_fba6ec4feb5baf 1-166
+tests/test_operator_search.py
+  s_1af5f0128e4355::t_39cda926d532fb 1-186
+tests/test_paginators.py
+  s_1af5f0128e4355::t_c635eabd467ccd 1-113
+tests/test_search.py
+  s_1af5f0128e4355::t_2c85e10faa4b46 1-79
+tests/test_search_providers.py
+  s_1af5f0128e4355::t_ddb3b300e490d2 1-154
+tests/test_stream.py
+  s_1af5f0128e4355::t_d5e60bcbaf8d7d 1-298
+uv.lock
+  s_1af5f0128e4355::t_8f78aa8ea1ed75 1-605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a6cef1b5844837fda698c2411a9c690531b0f29",
+  "prompts": {},
+  "sessions": {
+    "s_1af5f0128e4355": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c902-df8c-7913-b6ff-8314a96632f4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_d71044dcd6ecd6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c914-4860-70e0-94b0-24e00c70df5f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
