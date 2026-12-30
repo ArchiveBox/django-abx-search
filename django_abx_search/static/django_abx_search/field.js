@@ -54,7 +54,6 @@
     const literalFields = new Set(JSON.parse(root.dataset.literalFields));
     const freeSuggestions = new Set([...JSON.parse(root.dataset.freeSuggestions), ...literalFields]);
     const quotedText = /^"(?:\\.|[^"\\])+"$/;
-    const valueList = /^(?:"(?:\\.|[^"\\])+"|[^",\s]+)(?:,(?:"(?:\\.|[^"\\])+"|[^",\s]+))*$/;
     const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     // Operator icons can be glyphs. Keep them out of the editor's textContent
     // so copying, submitting and restoring the caret use only the query.
@@ -189,11 +188,9 @@
     }
     function valid(token) {
       if ((!lookup[token.key] && !token.django) || !token.value || token.value.endsWith(',')) return false;
-      if (token.django) return token.value.startsWith('"') ? quotedText.test(token.value) : !token.value.includes('"');
-      if (lookup[token.key].valid) return lookup[token.key].valid(token.value);
-      // An operand can match without being an exact suggestion.
-      if (listFields.has(token.key)) return valueList.test(token.value);
-      return (token.value.match(/(?<!\\)"/g) || []).length % 2 === 0;
+      if (lookup[token.key]?.valid) return lookup[token.key].valid(token.value);
+      const {values, quoted} = splitOperands(token);
+      return !quoted && values.every(value => value && value !== '""');
     }
     function activeToken(pos = selection()) {
       const at = pos.focus;
@@ -264,27 +261,36 @@
       hidden.value = query; clear.hidden = !query;
       showScope(pos);
     }
-    const quote = (value, force = false) => force || /[\s":()~\\]/.test(value) ? '"' + value.replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"' : value;
+    const quote = (value, force = false) => force || value.startsWith('^') || value.endsWith('$') || /[\s":()~\\]/.test(value) ? '"' + value.replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"' : value;
 
     // The server supplies permission-scoped values. Replacing only the active
     // operand preserves adjacent terms and any preceding comma-separated values.
-    function completionParts(token) {
-      if (!lookup[token.key]) return null;
+    function splitOperands(token) {
       // Split on separators outside quotes so choosing a suggestion cannot
       // rewrite an earlier value containing a comma (including an unfinished edit).
       const values = [''];
       let quoted = false, escaped = false;
       for (const char of token.value) {
-        if (char === ',' && !quoted) { values.push(''); continue; }
+        if (char === ',' && !quoted && listFields.has(token.key)) { values.push(''); continue; }
         values[values.length - 1] += char;
         if (escaped) escaped = false;
         else if (quoted && char === '\\') escaped = true;
         else if (char === '"') quoted = !quoted;
       }
-      const prior = listFields.has(token.key) ? values.slice(0,-1) : [];
-      const operand = listFields.has(token.key) ? values.at(-1) : token.value;
-      const typed = operand.replace(/^"|"$/g,'').replace(/\\(["\\])/g,'$1');
-      return {prior, operand, typed};
+      return {values, quoted};
+    }
+    function completionParts(token) {
+      if (!lookup[token.key]) return null;
+      const {values, quoted} = splitOperands(token);
+      const prior = values.slice(0,-1);
+      const raw = values.at(-1);
+      // Suggestions replace the text between unquoted anchors. While typing
+      // an unfinished quote, a final dollar sign is still part of the text.
+      const start = raw.startsWith('^') ? '^' : '';
+      const end = !quoted && raw.endsWith('$') ? '$' : '';
+      const operand = raw.slice(start.length, raw.length - end.length);
+      const typed = operand.replace(/\\(["\\])|"/g, '$1');
+      return {prior, operand, typed, start, end};
     }
     function djangoCompletions(prefix, neg, value) {
       const suggestions = [];
@@ -329,7 +335,7 @@
         return choices;
       }
       const op = lookup[token.key];
-      const {prior, operand, typed} = parts;
+      const {prior, operand, typed, start, end} = parts;
       // Smart case belongs to this operator's value. An uppercase neighbor or
       // AND must not narrow its suggestions.
       const matchCase = !op.ignoreCase && /\p{Uppercase}/u.test(wholeToken.value);
@@ -343,7 +349,7 @@
       // Preserve visible aliases such as site: when completing their value.
       const field = op.aliases?.includes(token.writtenKey) ? token.writtenKey : op.key;
       return matches.slice(0,op.limit ?? 8).map(value => ({label:value,detail:'',icon:op.icon,
-        replacement:token.neg+field+':'+[...prior,quote(value, forceQuotes || (listFields.has(token.key) && value.includes(',')))].join(','),operator:false}));
+        replacement:token.neg+field+':'+[...prior,start+quote(value, forceQuotes || (listFields.has(token.key) && value.includes(',')))+end].join(','),operator:false}));
     }
     let menuFrame;
     function fitMenu() {

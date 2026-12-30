@@ -1,11 +1,11 @@
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from django.db.models import BinaryField, BooleanField, Case, Func, Q, TextField, Value, When
 from django.db.models.functions import Cast, Coalesce, Length, Lower, StrIndex
-from django.db.models.lookups import Exact, GreaterThan, IRegex
+from django.db.models.lookups import EndsWith, Exact, GreaterThan, IRegex, StartsWith
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,35 @@ class Term:
     field: str
     value: str
     items: tuple = ()
+    lookups: tuple[str, ...] = ()
+    # A forwarded query must preserve quotes around literal delimiters. They
+    # don't distinguish otherwise identical conditions in the SQL planner.
+    raw: str = field(default="", compare=False, repr=False)
+
+    @property
+    def lookup(self):
+        return self.lookups[0] if self.lookups else ""
+
+    def comparison(self, lookup, *, insensitive=False):
+        # Keep typed comparisons and explicit regexes intact. Only a text
+        # containment lookup can be narrowed by the operand's anchors.
+        if not self.lookup or lookup not in {"contains", "icontains"}:
+            return lookup
+        if insensitive and self.lookup != "exact":
+            return "i" + self.lookup
+        return self.lookup
+
+    def literal(self, *, before=r"\A", after=r"\Z", padding=""):
+        # Callers matching part of a larger string (such as an extension)
+        # supply the allowed text on either side of the escaped operand.
+        left = before if self.lookup in {"startswith", "exact"} else padding
+        right = after if self.lookup in {"endswith", "exact"} else padding
+        return left + re.escape(self.value) + right
+
+    def operands(self):
+        for index, part in enumerate(self.items or self.value.split(",")):
+            lookup = self.lookups[index] if self.lookups else ""
+            yield Term(self.field, part, lookups=(lookup,) if lookup else ())
 
 
 @dataclass(frozen=True)
@@ -30,7 +59,6 @@ class Expr:
 # Scan at the current offset. In particular, an unclosed literal must fail
 # there instead of restarting a search at each escaped quote inside it.
 TOKEN = re.compile(r'\s+|[()~]|[^\s()~"]+')
-UNQUOTED_ITEM = re.compile(r'[^",\s]+')
 JSON_STRING = json.JSONDecoder()
 
 
@@ -39,7 +67,8 @@ def parse(source, *, django=False, operators=(), aliases=None, list_fields=(), t
 
     A term has a `field` and `value`. Each group combines its `args` with `and`, `or` or `not`. Supply
     field names in `operators`. Check Django lookup paths separately before using them in a database
-    filter.
+    filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
+    together select `exact`. Pass a term to `substring()` or iterate `term.operands()` for a list.
     """
     if len(source) > 4096:
         raise ValueError("Query exceeds 4096 characters")
@@ -98,48 +127,47 @@ def parse(source, *, django=False, operators=(), aliases=None, list_fields=(), t
                 field = aliases.get(field) or field
             if field != text_field and field not in operators and not re.fullmatch(r"[a-z][a-z0-9_.]*__[a-z_]+", field):
                 raise ValueError(f"Unknown field {field}")
-        if not django and field in list_fields:
-            # A quoted list item can contain commas, spaces or colons. Split
-            # before decoding quotes; splitting the decoded value loses that boundary.
-            start = tokens[i - 1][1] + word.index(":") + 1
-            while i < len(tokens) and tokens[i][1] == tokens[i - 1][2] and peek() not in ("(", ")", "~"):
-                i += 1
-            raw = source[start : tokens[i - 1][2]]
-            values = []
-            cursor = 0
-            while cursor < len(raw):
-                if raw[cursor] == '"':
-                    part, cursor = JSON_STRING.raw_decode(raw, cursor)
-                else:
-                    item = UNQUOTED_ITEM.match(raw, cursor)
-                    if not item:
-                        raise ValueError(f"Invalid {field} list")
-                    part, cursor = item[0], item.end()
-                if not part or len(values) == 100:
-                    raise ValueError(f"Use between 1 and 100 nonempty values for {field}")
-                values.append(part)
-                if cursor == len(raw):
-                    break
-                if raw[cursor] != "," or cursor + 1 == len(raw):
-                    raise ValueError(f"Invalid {field} list")
-                cursor += 1
-            if not values:
-                raise ValueError(f"Invalid {field} list")
-            decoded = ",".join(values)
-            return Term(
-                field,
-                decoded,
-                tuple(values) if any("," in part for part in values) else (),
-            )
-        if not value and (quoted := peek()) and quoted.startswith('"') and tokens[i][1] == tokens[i - 1][2]:
-            value = json.loads(quoted)
-            if not django and field == text_field:
-                field = "literal"
+        # Keep the undecoded edges until after splitting on unquoted commas.
+        # Adjacent quoted and unquoted text belongs to the same operand.
+        start = tokens[i - 1][2] - len(value)
+        listed = not django and field in list_fields
+        pieces = [value]
+        while i < len(tokens) and tokens[i][1] == tokens[i - 1][2] and peek() not in ("(", ")", "~"):
+            pieces.append(peek())
             i += 1
-        if not value:
-            raise ValueError(f"Empty {field}")
-        # A host may give ordinary words and quoted literals a shared field name.
-        return Term("word" if not django and field == text_field else field, value)
+        raw = source[start : tokens[i - 1][2]]
+        if listed:
+            parts = [[]]
+            for piece in pieces:
+                if piece.startswith('"'):
+                    parts[-1].append(piece)
+                    continue
+                first, *more = piece.split(",")
+                parts[-1].append(first)
+                parts.extend([item] for item in more)
+            if len(parts) > 100:
+                raise ValueError(f"Use between 1 and 100 nonempty values for {field}")
+        else:
+            parts = [pieces]
+        values, lookups = [], []
+        for pieces in parts:
+            # An explicit regex owns its syntax, including both anchors.
+            anchors = not field.endswith(("__regex", "__iregex"))
+            prefix = anchors and pieces[0].startswith("^")
+            suffix = anchors and pieces[-1].endswith("$")
+            if prefix:
+                pieces[0] = pieces[0][1:]
+            if suffix:
+                pieces[-1] = pieces[-1][:-1]
+            part = "".join(json.loads(piece) if piece.startswith('"') else piece for piece in pieces)
+            if not part:
+                raise ValueError(f"Empty {field}")
+            values.append(part)
+            lookups.append("exact" if prefix and suffix else "startswith" if prefix else "endswith" if suffix else "")
+        if not django and field == text_field:
+            field = "literal" if '"' in raw else "word"
+        items = tuple(values) if listed and any("," in part for part in values) else ()
+        return Term(field, ",".join(values), items, tuple(lookups) if any(lookups) else (), raw)
 
     def conjunction():
         nonlocal i
@@ -230,7 +258,8 @@ def has_uppercase(value):
 @lru_cache(maxsize=128)
 def literal_pattern(value):
     # Compile a regular expression that matches the text literally. Uppercase letters make the match case-sensitive.
-    return re.compile(re.escape(value), 0 if has_uppercase(value) else re.IGNORECASE)
+    term = value if isinstance(value, Term) else Term("literal", value)
+    return re.compile(term.literal(), 0 if term.lookup or has_uppercase(term.value) else re.IGNORECASE)
 
 
 class InsensitiveLiteral(Func):
@@ -258,8 +287,17 @@ class InsensitiveLiteral(Func):
 
 def substring(field, value, *, match_case=None):
     """Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
-    condition. Uppercase letters trigger case-sensitive matching unless you set `match_case`.
+    condition. Pass a parsed `Term` to honor anchors, or a string for literal text. Unanchored
+    text with uppercase letters matches case sensitively unless you set `match_case`.
     """
+    lookup = ""
+    if isinstance(value, Term):
+        lookup, value = value.lookup, value.value
+    if lookup:
+        if isinstance(field, str):
+            return Q(**{f"{field}__{lookup}": value})
+        comparison = {"startswith": StartsWith, "endswith": EndsWith, "exact": Exact}[lookup]
+        return Q(comparison(field, Value(value)))
     if match_case is None:
         match_case = has_uppercase(value)
     text = Coalesce(field, Value(""), output_field=TextField())
@@ -414,8 +452,7 @@ def external_query(query, providers):
                 return node.value
             if node.field == "literal":
                 return json.dumps(node.value, ensure_ascii=False)
-            value = json.dumps(node.value, ensure_ascii=False) if any(c in node.value for c in ' ()~"\\\t\n') else node.value
-            return f"{node.field}:{value}"
+            return f"{node.field}:{node.raw}"
         if node.op == "not":
             return "~" + render(node.args[0])
         return "(" + (" " + node.op.upper() + " ").join(map(render, node.args)) + ")"

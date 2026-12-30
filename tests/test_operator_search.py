@@ -8,6 +8,35 @@ from django.contrib.auth.models import Group
 from django_abx_search.language import Expr, Term, has_uppercase, leaves, literal_pattern, parse, simplify, substring
 
 
+def test_anchors_apply_to_unquoted_edges_of_each_operand():
+    options = {"operators": {"title", "tags"}, "list_fields": {"tags"}}
+    term = parse('tags:^"web,notes"$,research$,^annual-"reports-","^income$"', **options)
+    assert term.items == ("web,notes", "research", "annual-reports-", "^income$")
+    assert term.lookups == ("exact", "endswith", "startswith", "")
+    assert parse('title:"How to make $"', **options) == Term("title", "How to make $")
+    assert parse("title:a^b$c", **options) == Term("title", "a^b$c")
+    assert parse("title__regex:^Django$") == Term("title__regex", "^Django$")
+    assert parse('title__icontains=^"Django templates"$').lookups == ("exact",)
+    assert parse('title:^"Django templates"$', django=True).lookups == ("exact",)
+    assert parse("title:^Django", **options) != parse("title:Django$", **options)
+
+
+@pytest.mark.django_db
+def test_anchored_book_filters():
+    load_books()
+    for query, lookup, expected in (
+        ('title:^"The Adventures"', "startswith", {74, 1661}),
+        ('title:"World"$', "endswith", {139}),
+        ('title:^"The Lost World"$', "exact", {139}),
+        ('title:^"The Lost"$', "exact", set()),
+        ('title:^"The .ost World"$', "exact", set()),
+    ):
+        term = parse(query, operators={"title"})
+        predicate = substring("title", term)
+        assert predicate.children == [(f"title__{lookup}", term.value)]
+        assert set(Book.objects.filter(predicate).values_list("pk", flat=True)) == expected
+
+
 def test_operator_membership():
     options = {"operators": {"tags", "title"}, "list_fields": {"tags"}, "aliases": {"tag": "tags"}}
     assert parse('"ABC:DEF"') == Term("literal", "ABC:DEF")
@@ -145,6 +174,8 @@ def test_external_operator():
     from django_abx_search.language import external_query
 
     providers = {"archive": "peer"}
+    query = 'title:^"Space exploration"$ tags:"funding$",^lunar'
+    assert external_query("peer:archive.org " + query, providers) == ("archive", {"archive.org"}, query)
     assert external_query('peer:"archive.org" "NASA science"', providers) == ("archive", {"archive.org"}, '"NASA science"')
     for text in ("nasa.gov peer:arquivo.pt peer:ARCHIVE.ORG", "(peer:arquivo.pt OR peer:archive.org) AND nasa.gov"):
         assert external_query(text, providers) == ("archive", {"archive.org", "arquivo.pt"}, "nasa.gov")
