@@ -1,0 +1,39 @@
+{% load i18n %}
+{# The first choice is blank. Explicit groups keep their menus as more actions are registered. #}
+{% with force_action_buttons=action_form.action_groups enhanced_actions=action_form.action.field.choices|length %}
+<div class="actions {% if action_index|default:0 == 0 %}actions-top{% else %}actions-bottom{% endif %}">
+  <div class="actions-left">
+    {% block actions %}
+      {% block actions-form %}
+      {% for field in action_form %}
+        {% block action_field %}
+        {% if field.name == "action" %}
+          {% if force_action_buttons or enhanced_actions < 11 %}<span hidden>{{ field }}</span>{% elif field.label %}<label>{{ field.label }} {{ field }}</label>{% else %}{{ field }}{% endif %}
+        {% else %}
+          {% if field.label %}<label>{{ field.label }} {{ field }}</label>{% else %}{{ field }}{% endif %}
+        {% endif %}
+        {% endblock %}
+      {% endfor %}
+      {% endblock %}
+      {% block actions-submit %}
+      {% if force_action_buttons or enhanced_actions < 11 %}<span hidden>{% endif %}
+      <button type="submit" class="button" name="index" value="{{ action_index|default:0 }}">{% translate "Run" %}</button>
+      {% if force_action_buttons or enhanced_actions < 11 %}</span>{% endif %}
+      {% if force_action_buttons or enhanced_actions < 11 %}
+        <div class="action-buttons"{% if action_form.mobile_action_icons %} data-mobile-icons{% endif %} hidden>
+          {% block actions-extra %}{% endblock %}
+          {% block action_buttons %}
+          {% include "django_abx_search/change_list/action_buttons.html" with action_choices=action_form.action.field.choices %}
+          {% endblock %}
+        </div>
+      {% endif %}
+      {% endblock %}
+      {% block actions-counter %}
+      {% if actions_selection_counter %}
+        {% block action_summary %}{% include "django_abx_search/change_list/action_summary.html" %}{% endblock %}
+      {% endif %}
+      {% endblock %}
+    {% endblock %}
+  </div>
+</div>
+{% endwith %}

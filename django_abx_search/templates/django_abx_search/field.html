@@ -1,0 +1,30 @@
+{% load static %}
+{% block assets %}{% if not assets_in_head %}<link rel="stylesheet" href="{% static 'django_abx_search/field.css' %}">{% endif %}{% endblock %}
+<div class="django-search-query-input" data-operators="{{ operators }}" data-lookups="{{ lookups }}" data-list-fields="{{ list_fields|default:'[]' }}" data-literal-fields="{{ literal_fields|default:'[]' }}" data-free-suggestions="{{ free_suggestions|default:'[]' }}" data-examples="{{ examples }}" data-suggestions="{{ suggestions }}" data-icons="{% static 'django_abx_search/icons.svg' %}">
+<input type="search" id="{{ field_id }}" name="{{ name }}" value="{{ value }}" maxlength="4096" enterkeyhint="search" aria-label="{{ label|default:'Search' }}" placeholder="{{ placeholder }}">
+
+      <div class="django-query-control enhanced">
+        <span class="django-query-icon"><svg aria-hidden="true"><use href="{% static 'django_abx_search/icons.svg' %}#{{ icon|default:"search" }}"></use></svg></span>
+        {% if scope_label %}
+          <span class="filter-badge" title="{{ scope_title|default:scope_label }}"><span class="badge-icon"><svg aria-hidden="true"><use href="{% static 'django_abx_search/icons.svg' %}#{{ scope_icon }}"></use></svg></span>{{ scope_label }}</span>
+        {% endif %}
+        <div class="query" contenteditable="true" role="combobox" aria-label="{{ label|default:'Search' }}" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ field_id }}-options" aria-multiline="false" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false" data-placeholder="{{ placeholder }}"></div>
+
+        <button class="django-query-clear cursor-interaction" type="button" aria-label="Clear search" hidden><svg aria-hidden="true"><use href="{% static 'django_abx_search/icons.svg' %}#x"></use></svg></button>
+      </div>
+      <div class="suggestions" hidden>
+        <div id="{{ field_id }}-options" role="listbox" aria-label="Search suggestions"></div>
+        <div class="menu-foot">
+          <span class="key-tip"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Tab</kbd> Select</span><span class="key-tip">Esc close</span><span class="touch-tip">Tap to select</span>
+          <span>Group with <code>()</code> <code>AND</code> <code>OR</code> <code>~</code></span>
+          <span>Exact with <code>""</code></span>
+        </div>
+      </div>
+      <div class="feedback" role="status" aria-live="polite"></div>
+
+</div>
+{% if assets_in_head %}
+<script>window.djangoSearchQueryInput?.(document.currentScript.previousElementSibling);</script>
+{% else %}
+<script defer src="{% static 'django_abx_search/field.js' %}"></script>
+{% endif %}

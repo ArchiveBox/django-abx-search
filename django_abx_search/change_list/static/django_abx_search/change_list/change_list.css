@@ -1,0 +1,89 @@
+@import url("controls.css");
+
+div.breadcrumbs {
+    padding: 10px 40px;
+    background: var(--breadcrumbs-bg);
+    color: var(--breadcrumbs-fg);
+}
+div.breadcrumbs a { color: var(--breadcrumbs-link-fg); }
+
+/* The panel can be rendered on its own, with filters next to the form. */
+#changelist {
+    display: flex;
+    align-items: flex-start;
+    --paper: var(--body-bg);
+    --muted: var(--body-quiet-color);
+    --base: var(--darkened-bg);
+    --ink: var(--body-fg);
+    --line: var(--border-color);
+    --blue: var(--link-fg);
+    --selected: var(--selected-bg);
+}
+
+#changelist .changelist-form-container { min-width: 0; }
+@media (max-width: 767px) {
+    #changelist { flex-direction: column; align-items: stretch; }
+    #changelist #result_list td { overflow-wrap: anywhere; }
+    #changelist #changelist-filter { flex-basis: auto; margin-inline: 0; }
+}
+
+/* Django reserves room for the filter pane even when it is hidden. */
+body.filters-collapsed #content #changelist .changelist-form-container > div {
+    max-width: 100%;
+    min-width: 0;
+}
+
+#content #changelist .filter-pane-toggle {
+    color: var(--link-fg);
+    padding: 0 12px;
+}
+
+#content #changelist #toolbar .search-input-wrap #searchbar {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+#content-main > .object-tools {
+    float: none;
+    display: flex;
+    justify-content: end;
+    margin: 0 0 10px;
+}
+#content #changelist #changelist-form .actions .action-count-toggle { display: none; }
+@media (max-width: 767px) {
+    /* Keep the count beside search when the selected rows reveal the icon buttons. */
+    body.change-list #content #changelist .changelist-form-container > div:has(.action-buttons[data-mobile-icons]:not([hidden])) {
+        grid-template-areas: "toolbar counts" "actions actions" "results results" "footer footer" !important;
+    }
+    body.change-list #content #changelist #changelist-form > .actions-top:has(.action-buttons[data-mobile-icons]),
+    body.change-list #content #changelist #changelist-form > .actions-top:has(.action-buttons[data-mobile-icons]) .actions-left {
+        display: contents !important;
+    }
+    #changelist .action-summary { grid-area: counts; align-self: center; }
+    #changelist .action-summary > :not(.action-count-toggle, .action-menu) { display: none !important; }
+    #content #changelist #changelist-form .actions .action-count-toggle { display: inline-flex; }
+    .action-count-icon { position: relative; width: 18px; height: 18px; flex: none; }
+    .action-count-icon svg, .action-menu-icon {
+        width: 18px; height: 18px; fill: none; stroke: currentColor;
+        stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .action-count-check { display: none; }
+    .has-selection .action-count-check {
+        display: block; position: absolute; width: 11px; height: 11px;
+        bottom: -2px; right: -2px; background: var(--paper);
+    }
+    .all-selected .action-count-funnel { display: none; }
+    .all-selected .action-count-check { inset: 0; width: 18px; height: 18px; }
+    #changelist .action-menu {
+        inset: auto 8px 8px auto;
+        min-width: 270px; max-width: calc(100vw - 16px); text-align: left;
+        background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: 0 8px 30px #0003;
+    }
+    #changelist .action-menu :is(button, a):not([hidden]) {
+        display: flex; align-items: center; min-height: 44px; gap: 10px;
+        padding: 0 10px; background: transparent; border: none;
+        cursor: pointer; color: var(--ink);
+    }
+}

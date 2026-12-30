@@ -1,0 +1,30 @@
+{% load search_field %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Book catalog</title>
+  <style>
+    main { max-width: 44rem; margin: auto; }
+    h1 { font-size: 1.35rem; margin: .4rem 0 1.1rem; }
+    ul { list-style: none; margin: 1rem 0; padding: 0; }
+    li { padding: .75rem 0; display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between; border-bottom:1px solid #e0e5ea; }
+    code { font:inherit; color:light-dark(#576782,#a0afcf); }
+  </style>
+</head>
+<body class="django-search-standalone">
+  <main>
+    <h1>Book catalog</h1>
+    <form role="search">
+      {% url 'suggestions' as suggestions %}
+      {% search_field query operators=operators suggestions=suggestions list_fields=list_fields examples=examples lookups=lookups placeholder="Search books…" %}
+      <button type="submit">Search</button>
+    </form>
+    {% if query %}<ul>
+      {% for book in books %}
+        <li>{{ book.title }} <code>{{ book.author }}</code></li>
+      {% endfor %}
+    </ul>{% endif %}
+  </main>
+</body></html>

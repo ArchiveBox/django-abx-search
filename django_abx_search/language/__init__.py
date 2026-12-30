@@ -1,0 +1,438 @@
+import json
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+
+from django.db.models import BinaryField, BooleanField, Case, Func, Q, TextField, Value, When
+from django.db.models.functions import Cast, Coalesce, Length, Lower, StrIndex
+from django.db.models.lookups import Exact, GreaterThan, IRegex
+
+
+@dataclass(frozen=True)
+class Term:
+    # One search condition. `field` is a field name, `word` for plain text or `literal` for a quoted phrase.
+
+    # For list fields, `items` preserves the values when a quoted item contains a comma.
+
+    field: str
+    value: str
+    items: tuple = ()
+
+
+@dataclass(frozen=True)
+class Expr:
+    # A group of search conditions. `op` is `and`, `or` or `not`, and `args` contains terms or nested expressions.
+
+    op: str
+    args: tuple
+
+
+# Scan at the current offset. In particular, an unclosed literal must fail
+# there instead of restarting a search at each escaped quote inside it.
+TOKEN = re.compile(r'\s+|[()~]|[^\s()~"]+')
+UNQUOTED_ITEM = re.compile(r'[^",\s]+')
+JSON_STRING = json.JSONDecoder()
+
+
+def parse(source, *, django=False, operators=(), aliases=None, list_fields=(), text_field=None):
+    """Call from a search view to turn text into a single `Term` or a tree of `Expr` groups. Invalid input raises `ValueError`.
+
+    A term has a `field` and `value`. Each group combines its `args` with `and`, `or` or `not`. Supply
+    field names in `operators`. Check Django lookup paths separately before using them in a database
+    filter.
+    """
+    if len(source) > 4096:
+        raise ValueError("Query exceeds 4096 characters")
+    tokens = []
+    end = 0
+    while end < len(source):
+        start = end
+        if source[start] == '"':
+            try:
+                _, end = JSON_STRING.raw_decode(source, start)
+            except ValueError as error:
+                raise ValueError(f"Invalid quoted text at {start}") from error
+        else:
+            match = TOKEN.match(source, start)
+            if match is None:
+                raise ValueError(f"Invalid token at {start}")
+            end = match.end()
+        token = source[start:end]
+        if not token.isspace():
+            tokens.append((token, start, end))
+    if not tokens or len(tokens) > 128:
+        raise ValueError("Empty, incomplete, or overlong query")
+    i = 0
+
+    def peek():
+        return tokens[i][0] if i < len(tokens) else None
+
+    def primary():
+        nonlocal i
+        word = peek()
+        if word in (None, ")", "AND", "OR"):
+            raise ValueError("Expected a search term")
+        i += 1
+        if word == "~":
+            return Expr("not", (primary(),))
+        if word == "(":
+            node = disjunction()
+            if peek() != ")":
+                raise ValueError("Expected closing parenthesis")
+            i += 1
+            return node
+        if word.startswith('"'):
+            return Term("literal", json.loads(word))
+        field, sep, value = word.partition(":")
+        # Accept Django lookup notation pasted from a filter. Keep plain
+        # key=value text and URL query parameters as ordinary search terms.
+        if not django and re.match(r"^[a-z][a-z0-9_.]*__[a-z_]+=", word, re.IGNORECASE):
+            field, sep, value = word.partition("=")
+        if not sep or word.lower().startswith(("https://", "http://")):
+            return Term("word", word)
+        # Django resolves model paths itself. Preserve case for JSON keys
+        # and avoid applying aliases to other models.
+        if not django:
+            field = field.lower()
+            if aliases:
+                field = aliases.get(field) or field
+            if field != text_field and field not in operators and not re.fullmatch(r"[a-z][a-z0-9_.]*__[a-z_]+", field):
+                raise ValueError(f"Unknown field {field}")
+        if not django and field in list_fields:
+            # A quoted list item can contain commas, spaces or colons. Split
+            # before decoding quotes; splitting the decoded value loses that boundary.
+            start = tokens[i - 1][1] + word.index(":") + 1
+            while i < len(tokens) and tokens[i][1] == tokens[i - 1][2] and peek() not in ("(", ")", "~"):
+                i += 1
+            raw = source[start : tokens[i - 1][2]]
+            values = []
+            cursor = 0
+            while cursor < len(raw):
+                if raw[cursor] == '"':
+                    part, cursor = JSON_STRING.raw_decode(raw, cursor)
+                else:
+                    item = UNQUOTED_ITEM.match(raw, cursor)
+                    if not item:
+                        raise ValueError(f"Invalid {field} list")
+                    part, cursor = item[0], item.end()
+                if not part or len(values) == 100:
+                    raise ValueError(f"Use between 1 and 100 nonempty values for {field}")
+                values.append(part)
+                if cursor == len(raw):
+                    break
+                if raw[cursor] != "," or cursor + 1 == len(raw):
+                    raise ValueError(f"Invalid {field} list")
+                cursor += 1
+            if not values:
+                raise ValueError(f"Invalid {field} list")
+            decoded = ",".join(values)
+            return Term(
+                field,
+                decoded,
+                tuple(values) if any("," in part for part in values) else (),
+            )
+        if not value and (quoted := peek()) and quoted.startswith('"') and tokens[i][1] == tokens[i - 1][2]:
+            value = json.loads(quoted)
+            if not django and field == text_field:
+                field = "literal"
+            i += 1
+        if not value:
+            raise ValueError(f"Empty {field}")
+        # A host may give ordinary words and quoted literals a shared field name.
+        return Term("word" if not django and field == text_field else field, value)
+
+    def conjunction():
+        nonlocal i
+        terms = [primary()]
+        while peek() not in (None, ")", "OR"):
+            if peek() == "AND":
+                i += 1
+            terms.append(primary())
+        return terms[0] if len(terms) == 1 else Expr("and", tuple(terms))
+
+    def disjunction():
+        nonlocal i
+        terms = [conjunction()]
+        while peek() == "OR":
+            i += 1
+            terms.append(conjunction())
+        return terms[0] if len(terms) == 1 else Expr("or", tuple(terms))
+
+    tree = disjunction()
+    if peek() is not None or any(not t.value for t in leaves(tree)):
+        raise ValueError("Unexpected token or empty literal")
+    if any("\x00" in term.value or re.search(r"[\ud800-\udfff]", term.value) for term in leaves(tree)):
+        raise ValueError("Search values must contain valid text")
+    return tree
+
+
+def leaves(node):
+    """Walk a parsed query when your view needs to resolve each condition separately. The iterator yields
+    terms in input order, including excluded terms.
+    """
+    if isinstance(node, bool):
+        return
+    if isinstance(node, Term):
+        yield node
+    else:
+        for arg in node.args:
+            yield from leaves(arg)
+
+
+def simplify(node, values):
+    """After checking some conditions, pass their terms and boolean results as a mapping. The result is a
+    smaller query or a boolean if the answer is already known.
+    """
+    if isinstance(node, Term):
+        return values.get(node, node)
+    if isinstance(node, bool):
+        return node
+    args = [simplify(arg, values) for arg in node.args]
+    if node.op == "not":
+        child = args[0]
+        if isinstance(child, bool):
+            return not child
+        if isinstance(child, Expr):
+            if child.op == "not":
+                return child.args[0]
+            # Push NOT through groups without distributing AND over OR. This
+            # exposes contradictory operands while keeping tree size linear.
+            return simplify(Expr("or" if child.op == "and" else "and", tuple(Expr("not", (arg,)) for arg in child.args)), {})
+        return Expr("not", (child,))
+    decisive = node.op == "or"
+    args = [part for arg in args for part in (arg.args if isinstance(arg, Expr) and arg.op == node.op else (arg,))]
+    # A sibling must be true in AND (false in OR) for another branch to matter.
+    # Substitute only these logical requirements, never an index omission.
+    facts = {}
+    for arg in args:
+        term = arg if isinstance(arg, Term) else arg.args[0] if isinstance(arg, Expr) and arg.op == "not" else None
+        if isinstance(term, Term):
+            value = not decisive if isinstance(arg, Term) else decisive
+            if term in facts and facts[term] != value:
+                return decisive
+            facts[term] = value
+    if facts:
+        args = [simplify(arg, facts) if isinstance(arg, Expr) and arg.op != "not" else arg for arg in args]
+    if decisive in args:
+        return decisive
+    remaining = tuple(dict.fromkeys(a for a in args if not isinstance(a, bool)))
+    if not remaining:
+        return not decisive
+    return remaining[0] if len(remaining) == 1 else Expr(node.op, remaining)
+
+
+def has_uppercase(value):
+    # Each operator decides from its decoded value. Field names, Boolean
+    # keywords and neighboring operands never affect the decision.
+    return any(char.isupper() for char in value)
+
+
+@lru_cache(maxsize=128)
+def literal_pattern(value):
+    # Compile a regular expression that matches the text literally. Uppercase letters make the match case-sensitive.
+    return re.compile(re.escape(value), 0 if has_uppercase(value) else re.IGNORECASE)
+
+
+class InsensitiveLiteral(Func):
+    def __init__(self, *expressions, **extra):
+        super().__init__(*expressions, output_field=BooleanField(), **extra)
+
+    def as_sql(self, compiler, connection, function=None, template=None, arg_joiner=None, **extra_context):
+        text, needle = self.get_source_expressions()
+        return compiler.compile(IRegex(text, Value(re.escape(needle.value))))
+
+    def as_sqlite(self, compiler, connection, **extra_context):
+        text, needle = self.get_source_expressions()
+        if not needle.value.isascii():
+            return self.as_sql(compiler, connection)
+        # SQLite's built-in lower() handles ASCII in C. Only non-ASCII
+        # haystacks can need Django's Python Unicode regex after a miss.
+        return compiler.compile(
+            Case(
+                When(GreaterThan(StrIndex(Lower(text), Value(needle.value.lower())), Value(0)), then=True),
+                When(Exact(Length(text), Length(Cast(text, BinaryField()))), then=False),
+                default=IRegex(text, Value(re.escape(needle.value))),
+            ),
+        )
+
+
+def substring(field, value, *, match_case=None):
+    """Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
+    condition. Uppercase letters trigger case-sensitive matching unless you set `match_case`.
+    """
+    if match_case is None:
+        match_case = has_uppercase(value)
+    text = Coalesce(field, Value(""), output_field=TextField())
+    if match_case:
+        return Q(GreaterThan(StrIndex(text, Value(value)), Value(0)))
+    return Q(InsensitiveLiteral(text, Value(value)))
+
+
+def positive_terms(node, negated=False):
+    # Yield terms that the search includes, skipping excluded terms. Use these to highlight matching text.
+    if isinstance(node, bool):
+        return
+    if isinstance(node, Term):
+        if not negated:
+            yield node
+        return
+    for child in node.args:
+        yield from positive_terms(child, negated != (node.op == "not"))
+
+
+def sql_predicate_bounds(predicate, max_cost, *, cost):
+    # Keep cheap proofs of a SQL operator without evaluating its expensive branches.
+    if max_cost is None or cost(predicate) <= max_cost:
+        return predicate, predicate
+    if not isinstance(predicate, Q) or predicate.connector not in {Q.AND, Q.OR}:
+        return False, True
+    bounds = [sql_predicate_bounds(child, max_cost, cost=cost) for child in predicate.children]
+
+    def combine(parts):
+        decisive = predicate.connector == Q.OR
+        if any(part is decisive for part in parts):
+            return decisive
+        known = [part for part in parts if not isinstance(part, bool)]
+        return Q(*known, _connector=predicate.connector) if known else not decisive
+
+    lower, upper = (combine(parts) for parts in zip(*bounds)) if bounds else (True, True)
+    # Unknown expensive work remains unknown under NOT. Negating only its
+    # cheap candidate set would exclude valid results instead of delaying them.
+    if predicate.negated:
+        return tuple(not part if isinstance(part, bool) else ~part for part in (upper, lower))
+    return lower, upper
+
+
+def sql_bounds(node, sql, text=None, *, db=None, max_cost=None, cost=None, group=None):
+    """Use before a slow external search to identify records the database can already confirm or rule out.
+
+    Map terms to Django `Q` conditions in `sql`. Omit terms still waiting for results. The returned pair
+    describes certain matches and possible matches. Either filter may be a boolean when all or no
+    records qualify.
+    """
+
+    # A negated possible match is a certain rejection. Reverse the bounds
+    # under NOT so an unverified term cannot exclude a valid result.
+    if max_cost is not None and cost is None:
+        raise ValueError("max_cost requires a cost function")
+
+    def visit(node, negated=False):
+        if isinstance(node, bool):
+            value = node != negated
+            return value, value
+        if isinstance(node, Term):
+            if node in sql:
+                bounds = sql_predicate_bounds(sql[node], max_cost, cost=cost)
+            else:
+                proof = (text or {}).get(node, False)
+                bounds = (sql_predicate_bounds(proof, max_cost, cost=cost)[0], True)
+            return tuple(not q if isinstance(q, bool) else ~q for q in reversed(bounds)) if negated else bounds
+        if node.op == "not":
+            return visit(node.args[0], not negated)
+
+        # Push negation to the leaves using De Morgan's laws. Flatten only
+        # associative groups: distributing AND over OR could grow exponentially.
+        disjunction = (node.op == "or") != negated
+        connector = Q.OR if disjunction else Q.AND
+        args = node.args
+        grouped = []
+        if db and group:
+            # Boolean simplification can turn NOT(OR) into an AND of negated
+            # leaves. Both forms can share a single posting set.
+            negated_members = node.op == "and"
+
+            def alternatives(children):
+                for child in children:
+                    if isinstance(child, Expr) and child.op == node.op:
+                        yield from alternatives(child.args)
+                    else:
+                        yield child
+
+            args = list(alternatives(args))
+            members = {
+                arg: arg.args[0] if negated_members else arg
+                for arg in args
+                if not negated_members or (isinstance(arg, Expr) and arg.op == "not")
+            }
+            for terms, predicate in group(members, sql, db):
+                grouped.append(~predicate if negated != negated_members else predicate)
+                args = [arg for arg in args if arg not in terms]
+
+        bounds = [visit(arg, negated) for arg in args]
+        bounds.extend(sql_predicate_bounds(predicate, max_cost, cost=cost) for predicate in grouped)
+
+        def combine(column):
+            if any(part is disjunction for part in column):
+                return disjunction
+            parts = []
+            for part in column:
+                if isinstance(part, Q):
+                    if part.children and not part.negated and part.connector == connector:
+                        parts.extend(part.children)
+                    else:
+                        parts.append(part)
+            if not parts:
+                return not disjunction
+            if len(parts) == 1 and isinstance(parts[0], Q):
+                return parts[0]
+            # Short-circuit inexpensive proofs/rejections first, including
+            # siblings that were originally inside a parenthesized group.
+            if cost and len(parts) > 1:
+                parts.sort(key=cost)
+            return Q(*parts, _connector=connector)
+
+        lower = combine(tuple(pair[0] for pair in bounds))
+        if all(pair[0] is pair[1] for pair in bounds):
+            return lower, lower
+        return lower, combine(tuple(pair[1] for pair in bounds))
+
+    return visit(node)
+
+
+def external_query(query, providers):
+    """Split a user's search into a provider name, a set of sources, and the remaining search text.
+
+    Pass a mapping of provider names to field names. For `{"library": "branch"}`, the query
+    `branch:central author:Austen` selects `library`, sources `{"central"}`, and `author:Austen`.
+    A query without a selector keeps its original text. Ambiguous selections raise `ValueError`
+    before any provider is contacted.
+    """
+    fields = {key: name for name, key in providers.items() if key}
+    if not any(key + ":" in query.lower() for key in fields):
+        return None, set(), query
+
+    # A remote service may accept fields unknown to the local model.
+    # The existing parser's unrestricted field mode keeps these operands intact.
+    tree = parse(query, django=True)
+    terms = tree.args if isinstance(tree, Expr) and tree.op == "and" else (tree,)
+    sources, remaining = set(), []
+    provider = None
+
+    def render(node):
+        if isinstance(node, Term):
+            if node.field == "word":
+                return node.value
+            if node.field == "literal":
+                return json.dumps(node.value, ensure_ascii=False)
+            value = json.dumps(node.value, ensure_ascii=False) if any(c in node.value for c in ' ()~"\\\t\n') else node.value
+            return f"{node.field}:{value}"
+        if node.op == "not":
+            return "~" + render(node.args[0])
+        return "(" + (" " + node.op.upper() + " ").join(map(render, node.args)) + ")"
+
+    for term in terms:
+        if not any(t.field.lower() in fields for t in leaves(term)):
+            remaining.append(term)
+            continue
+        # A selector may narrow a whole query or combine alternative sources.
+        # Never broaden an ambiguous OR or negative selector into a broadcast.
+        group = term.args if isinstance(term, Expr) and term.op == "or" else (term,)
+        for item in group:
+            if not isinstance(item, Term) or item.field.lower() not in fields:
+                raise ValueError("Choose the search source outside the expression")
+            name = fields[item.field.lower()]
+            if provider and name != provider:
+                raise ValueError("Choose one search provider")
+            provider = name
+            sources.add(item.value.lower())
+    return provider, sources, " ".join(map(render, remaining)) if provider else query

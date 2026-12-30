@@ -1,0 +1,575 @@
+#content #changelist #toolbar {
+    padding: 0px;
+    background: none;
+    margin-bottom: 10px;
+    border-top: 0px;
+    border-bottom: 0px;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+}
+
+body.change-list #toolbar .changelist-toolbar-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+    width: 100%;
+    min-width: 0;
+}
+
+#content #changelist #toolbar #changelist-search,
+#content #changelist #toolbar #changelist-search > div {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#content #changelist #toolbar #changelist-search > div {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+}
+
+#content #changelist #toolbar .changelist-search-submit {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* Filter sidebar */
+#content #changelist-filter {
+    background: var(--paper);
+    border: 1px solid light-dark(#e2e8f0, var(--line));
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+#content #changelist-filter h2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 0;
+    background: light-dark(#f8fafc, var(--base));
+    color: light-dark(#475569, var(--muted));
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 12px;
+    margin: 0;
+    border-bottom: 1px solid light-dark(#e2e8f0, var(--line));
+}
+.filter-toggle {
+    border: 1px solid light-dark(#e2e8f0, var(--line));
+    background: var(--paper);
+    color: light-dark(#64748b, var(--muted));
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.filter-toggle:hover {
+    background: light-dark(#f1f5f9, var(--base));
+    color: light-dark(#334155, var(--ink));
+}
+
+#changelist-toolbar-filter-toggle {
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+
+#content #changelist-filter h3 {
+    font-size: 11px;
+    font-weight: 600;
+    color: light-dark(#64748b, var(--muted));
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 10px 12px 4px;
+    margin: 0;
+    background: transparent;
+}
+/* Keep the disclosure arrow's fallback glyph from setting the row's
+   line box when the filter font arrives after first paint. */
+#content #changelist-filter details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+}
+#content #changelist-filter ul {
+    padding: 0 6px 8px;
+    margin: 0;
+    list-style: none;
+}
+#content #changelist-filter li {
+    margin: 0;
+}
+#content #changelist-filter li a {
+    display: block;
+    padding: 6px 10px;
+    color: light-dark(#475569, var(--muted));
+    text-decoration: none;
+    font-size: 12px;
+    border-radius: 5px;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#content #changelist-filter li a:hover {
+    background: light-dark(#f1f5f9, var(--base));
+    color: light-dark(#1e293b, var(--ink));
+}
+#content #changelist-filter li.selected a {
+    background: light-dark(#eff6ff, var(--selected));
+    color: light-dark(#2563eb, var(--blue));
+    font-weight: 500;
+}
+body.filters-collapsed #content #changelist-filter {
+    display: none !important;
+}
+#toolbar .search-input-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    border: 1px solid light-dark(#cbd5e1, var(--line));
+    border-radius: 8px;
+    background: var(--paper);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+#toolbar .search-input-wrap:focus-within {
+    border-color: light-dark(#93c5fd, var(--line));
+    box-shadow: 0 0 0 1px #93c5fd;
+}
+
+#toolbar .filter-pane-toggle {
+    display: inline-flex;
+    align-self: start;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    margin: 0;
+    border: 1px solid light-dark(#cbd5e1, var(--line));
+    border-radius: 8px;
+    box-shadow: none;
+    background: var(--paper);
+    box-sizing: border-box;
+    line-height: 1;
+}
+
+.filters-collapsed .filter-pane-toggle .filters-open-label,
+body:not(.filters-collapsed) .filter-pane-toggle .filters-closed-label {
+    display: none;
+}
+
+#toolbar .search-input-addon {
+    position: absolute;
+    /* Inset the addon to keep the rounded border visible. */
+    left: 1px;
+    top: 1px;
+    bottom: 1px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: calc(100% - 2px);
+    padding: 0 8px;
+    border-right: 1px solid light-dark(#cbd5e1, var(--line));
+    border-radius: 7px 0 0 7px;
+    background: light-dark(#f8fafc, var(--base));
+}
+
+#toolbar .search-input-addon label[for="searchbar"] {
+    position: static !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center !important;
+    width: 16px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    margin: 0 !important;
+    transform: none !important;
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+#toolbar .search-input-addon label[for="searchbar"] img {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+#toolbar .search-input-wrap #searchbar {
+    height: 100%;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    box-sizing: border-box;
+    padding-left: 44px !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 1px !important;
+    color: var(--body-quiet-color, #667085);
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary a,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary span {
+    flex: 0 0 auto !important;
+    font-family: inherit;
+    font-size: inherit !important;
+    line-height: inherit !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary :is(.action-selected-count, .action-total-count) {
+    color: inherit;
+    font-weight: inherit;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary :is(a, .action-selected-current) {
+    font-weight: 600;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary .action-selected-current {
+    color: var(--body-fg, #333);
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary.action-summary-has-selection .action-selected-current {
+    color: var(--selection-accent, #a51c50);
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary a {
+    color: var(--link-fg, #447e9b);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    border-radius: 2px;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary a:hover {
+    color: var(--link-hover-color, #036);
+    text-decoration-color: currentColor;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .action-summary a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    text-decoration-color: currentColor;
+}
+
+:is(body.change-list, .changelist-widget) #changelist #changelist-form {
+    display: contents;
+}
+
+:is(body.change-list, .changelist-widget) #changelist #changelist-form > .actions-top .action-selected-count,
+:is(body.change-list, .changelist-widget) #changelist #changelist-form > .actions-top .action-total-count {
+    display: inline-flex;
+    flex: 0 0 auto !important;
+    align-items: baseline;
+    gap: 3px;
+    width: auto !important;
+    white-space: nowrap;
+}
+
+body.change-list #changelist #changelist-form > .actions-top .action-selected-current {
+    flex: 0 0 auto !important;
+    width: auto !important;
+}
+
+/* Keep the search controls and the clickable selection totals in one compact
+   toolbar row on standalone and embedded changelists. The action form is rendered as a sibling of
+   #toolbar, so the shared wrapper owns the two-column layout. */
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist .changelist-form-container > div {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+    grid-template-areas:
+        "toolbar counts"
+        "results results"
+        "footer footer" !important;
+    gap: 10px 8px !important;
+    align-items: start;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #toolbar {
+    grid-area: toolbar !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+/* The action summary already exposes selected, filtered, and total counts with
+   clickable values. Django's older search-result count duplicates that data
+   below the field and makes the toolbar row taller on large result sets. */
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist:has(.actions-top .action-summary) #toolbar .small.quiet {
+    display: none !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top {
+    grid-area: counts !important;
+    display: flex !important;
+    align-items: center !important;
+    align-self: start !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 3px 4px 3px 0 !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-top .actions-left {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    padding: 0 !important;
+    gap: 4px !important;
+    overflow: visible !important;
+}
+
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .cards,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .results,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .changelist-footer,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist #changelist-form > .actions-bottom,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist .paginator,
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist .xfull {
+    grid-column: 1 / -1 !important;
+}
+
+/* Actions bar */
+body.change-list #changelist .actions {
+    padding: 12px 16px;
+    background: light-dark(#f8fafc, var(--base));
+    border-bottom: 0;
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+}
+:is(body.change-list, .changelist-widget) #changelist .actions .button,
+:is(body.change-list, .changelist-widget) #changelist .actions select {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+}
+body.change-list #changelist .actions-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+.actions label {
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+    color: light-dark(#475569, var(--muted));
+}
+
+.actions select {
+    padding: 8px 12px;
+    border: 1px solid light-dark(#d1d5db, var(--line));
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--paper);
+}
+
+.actions .button {
+    padding: 8px 16px;
+    font-size: 14px;
+}
+
+#content #changelist #changelist-form .actions { --action-control-height: 34px; }
+#content #changelist #changelist-form .actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: auto;
+    box-sizing: border-box;
+    min-height: var(--action-control-height);
+    height: var(--action-control-height);
+    margin: 0;
+    padding: 7px 11px;
+    border: 1px solid var(--border-color, #d0d5dd);
+    border-radius: 6px;
+    background: var(--body-bg, #fff);
+    color: var(--body-quiet-color, #667085);
+    box-shadow: none;
+    font: 500 13px/1.35 var(--font-family-primary) !important;
+    gap: 7px;
+}
+#content #changelist #changelist-form .actions .button:hover {
+    background: var(--darkened-bg, #f8f9fb);
+    border-color: var(--body-quiet-color, #667085);
+    color: var(--body-fg, #344054);
+}
+#content #changelist #changelist-form .actions .button:is([name*="delete"], [data-admin-action*="delete"]) {
+    color: var(--error-fg, #b42318);
+}
+.admin-action-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Selected-row controls get their own wrapping row rather than covering search. */
+:is(body.change-list:not(.embedded-change-list), .changelist-widget) #changelist .changelist-form-container > div:has(.action-buttons:not([hidden])) {
+    grid-template-areas: "toolbar toolbar" "actions actions" "results results" "footer footer" !important;
+}
+#content #changelist #changelist-form > .actions-top:has(.action-buttons:not([hidden])) {
+    display: flex !important;
+    grid-area: actions !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 8px !important;
+    overflow: visible;
+}
+#content #changelist #changelist-form .actions:has(.action-buttons:not([hidden])) .actions-left {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    height: auto !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+}
+#content #changelist #changelist-form .actions .action-buttons {
+    display: flex !important;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    gap: 6px;
+}
+#content #changelist #changelist-form .actions .action-buttons[hidden] { display: none !important; }
+/* Dropdown wrappers and their labels must size to content, just like buttons;
+   stretching each child to half the row separated actions from their counts. */
+#content #changelist #changelist-form .actions .action-buttons > *,
+#content #changelist #changelist-form .actions .action-buttons .button > span {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+}
+#content #changelist #changelist-form .actions .action-summary { height: auto !important; margin-left: auto !important; }
+
+[data-action-menu] {
+    position: relative;
+    display: inline-block;
+}
+
+/* The native select receives the actual click, including in WKWebView. */
+:is(body.change-list, .changelist-widget) #changelist .actions [data-action-menu] select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+    margin: 0;
+}
+
+:is(body.change-list, .changelist-widget) #changelist [data-action-menu] > .button {
+    padding: 8px 18px !important;
+    width: max-content;
+    min-width: max-content;
+    flex: 0 0 auto;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+[data-action-menu]:focus-within {
+    outline: 2px solid light-dark(#2563eb, var(--blue));
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+@media (max-width: 767px) {
+    body #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] {
+        grid-area: actions;
+        flex-wrap: nowrap;
+        gap: 0;
+        width: 100%;
+        margin: 0 !important;
+        border-top: 1px solid var(--hairline-color, #e4e7ec);
+    }
+    body #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] > :not([role="group"]),
+    body #content #changelist #changelist-form .action-buttons[data-mobile-icons] [role="group"] > * {
+        /* Expand the real menu hit targets along with the visible icons. */
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    body #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] .button {
+        width: 100%;
+        min-width: 0;
+        height: 44px !important;
+        min-height: 44px !important;
+        border: 0;
+        border-radius: 0;
+        font-size: 0 !important;
+        gap: 0;
+        justify-content: center;
+        /* Horizontal padding would make direct buttons wider than menu wrappers. */
+        padding: 0 !important;
+    }
+    body #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] .admin-action-icon {
+        width: 19px;
+        height: 19px;
+    }
+    body #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] .button > span {
+        display: none;
+    }
+}

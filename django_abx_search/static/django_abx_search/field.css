@@ -1,0 +1,117 @@
+    .django-search-query-input { position:relative; flex:1 1 auto; min-width:0; }
+    .django-search-query-input {
+      --django-bg: light-dark(#fff,#1e1e1e); --django-fg: light-dark(#1d2939,#f4f0e6);
+      --django-muted: light-dark(#667085,#bcb8b0); --django-line: light-dark(#d0d5dd,#525252);
+      --django-soft: light-dark(#f7f8fa,#2a2a2a); --django-accent: light-dark(#a51c50,#ef91a6);
+      --django-chip: light-dark(#eeedf8,#403520); --django-chip-ink: light-dark(#504d70,#edd195);
+      --django-logic: light-dark(#475467,#c1c6d1); --django-logic-bg: light-dark(#edf0f4,#313131);
+      --django-exact: light-dark(#245787,#9ec9f5); --django-exact-bg: light-dark(#eaf3fb,#25384d);
+      --django-exclude: light-dark(#9c4329,#f6aa91); --django-exclude-bg: light-dark(#fbeee8,#493028);
+      white-space: normal; text-align: start;
+      font: 14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      color: var(--django-fg); width: 100%; margin: 0 auto; min-width: 0;
+    }
+    .django-search-query-input * { box-sizing: border-box; }
+    .django-search-query-input .django-query-control { display: flex; align-items: stretch; min-height: 38px; border: 1px solid var(--django-line); border-radius: 4px; background: var(--django-bg); }
+    .django-search-query-input .django-query-control:focus-within { border-color: var(--django-accent); box-shadow: 0 0 0 2px color-mix(in srgb,var(--django-accent) 12%,transparent); }
+    .django-search-query-input .django-query-icon { display: grid; place-items: center; padding: 0 10px; border-right: 1px solid var(--django-line); background: var(--django-soft); color: var(--django-muted); border-radius: 3px 0 0 3px; }
+    .django-search-query-input svg { width: 15px; height: 15px; vertical-align: -2px; }
+    /* Keep a single query compact while allowing wrapped expressions to grow. */
+    .django-search-query-input .query { flex: 1; min-width: 0; padding: 4px 10px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; align-content: center; max-height: min(13rem, 32dvh); overflow-y: auto; outline-offset: 2px; }
+    /* The surrounding control owns the visible focus ring, as in admin.css. */
+    .django-search-query-input .query:focus { outline: none; }
+    .django-search-query-input .query:empty::before { content: attr(data-placeholder); color: var(--django-muted); pointer-events: none; }
+    .django-search-query-input .filter-badge { display: inline-block; max-inline-size: 100%; vertical-align: baseline; line-height: 1.4; border-radius: 4px; background: var(--django-chip); color: var(--django-chip-ink); padding: 0 4px; }
+    .django-search-query-input .django-filter { color: light-dark(#79500c,#ffda8a); background: light-dark(#fff2ce,#49391e); }
+    .django-search-query-input [data-icon]::before { content: attr(data-icon); display: inline-block; width: 15px; line-height: 15px; text-align: center; }
+    .django-search-query-input .django-query-control > .filter-badge {
+      align-self: center; margin-inline-start: 8px; max-inline-size: 66%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .django-search-query-input .filter-badge + .query:empty::before { content: none; }
+    @media (max-width: 600px) {
+      /* Leave room to read a typed filter in the single-line phone toolbar. */
+      .django-search-query-input .django-query-control > .filter-badge:has(+ .query:not(:empty)) { max-inline-size: 36%; }
+    }
+    .django-search-query-input .filter-badge .badge-icon { display: inline-block; width: 19px; height: 15px; vertical-align: text-bottom; user-select: none; pointer-events: none; }
+    .django-search-query-input .filter-badge .badge-icon svg { display: block; transform: translateY(-1px); }
+    .django-search-query-input .boolean { color: var(--django-logic); background: var(--django-logic-bg); padding: 1px 4px; border-radius: 3px; font-size: .85em; font-weight: 600; }
+    .django-search-query-input .alternative-separator { color: var(--django-bg); background: var(--django-logic); }
+    .django-search-query-input .and-group {
+      background: light-dark(#f3f6fa,#2a2a2a); box-shadow: inset 0 0 0 1px light-dark(#d6dee8,#485365); border-radius: 5px;
+      padding: 3px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    }
+    .django-search-query-input .group-mark { color: var(--django-logic); font-weight: 600; }
+    .django-search-query-input .scope-boundary { background: var(--django-exact-bg); color: var(--django-exact); border-radius: 2px; }
+    .django-search-query-input .exact { color: var(--django-exact); background: var(--django-exact-bg); }
+    .django-search-query-input .excluded { color: var(--django-exclude); background: var(--django-exclude-bg); border-radius: 3px; }
+    .django-search-query-input .in-scope { text-decoration: underline; text-decoration-color: var(--django-exact); text-underline-offset: 3px; }
+    .django-search-query-input .in-exclusion-scope { text-decoration-color: var(--django-exclude); }
+    .django-search-query-input button { font: inherit; color: inherit; }
+    .django-search-query-input .django-query-clear { align-self: center; display: grid; place-items: center; border: 0; border-radius: 3px; background: transparent; color: var(--django-muted); width: 30px; height: 30px; margin-right: 3px; }
+    .django-search-query-input .django-query-clear:hover { background: var(--django-soft); }
+    .django-search-query-input .suggestions { container-type: inline-size; margin-top: 5px; border: 1px solid var(--django-line); border-radius: 5px; background: var(--django-bg); box-shadow: 0 5px 14px light-dark(#17243b14,#00000030); overflow: hidden; }
+    .django-search-query-input .suggestion { white-space: normal; display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 11px; min-height: 34px; border: 0; text-align: left; background: transparent; }
+    .django-search-query-input .suggestion[aria-selected="true"], .django-search-query-input .suggestion:hover { background: var(--django-chip); }
+    .django-search-query-input .suggestion > svg { flex: 0 0 15px; color: var(--django-muted); }
+    .django-search-query-input [role="listbox"] { max-height: min(18rem, var(--menu-room, 18rem)); overflow-y: auto; overscroll-behavior: contain; }
+    .django-search-query-input .suggestion-name { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+    .django-search-query-input .suggestion-name:has(+ .suggestion-detail:not(:empty)) { flex-shrink: 0; max-width: 50%; }
+    .django-search-query-input .suggestion-detail { min-width: 0; overflow-wrap: anywhere; color: var(--django-muted); font-size: 12px; margin-left: auto; text-align: right; }
+    .django-search-query-input .menu-foot { display: flex; flex-wrap: wrap; gap: 3px 14px; border-top: 1px solid var(--django-line); background: var(--django-soft); padding: 6px 11px; color: var(--django-muted); font-size: 11px; }
+    .django-search-query-input .menu-foot :is(code, kbd) { padding: 0 3px; border-radius: 3px; background: var(--django-logic-bg); color: var(--django-logic); }
+    .django-search-query-input .feedback { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; color: var(--django-muted); font-size: 12px; overflow-wrap: anywhere; }
+    .django-search-query-input .feedback:not(:empty) { margin: 6px 1px 0; }
+    .django-search-query-input .match-count { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--django-fg); }
+    .django-search-query-input .django-operators { flex-wrap: wrap; row-gap: 2px; }
+    .django-search-query-input [hidden] { display: none !important; }
+    @container (max-width: 680px) {
+      .django-search-query-input .lookup-prefix { display: none; }
+      .django-search-query-input .django-operators { display: grid; grid-template-columns: 15px minmax(0, 1fr); row-gap: 2px; }
+      .django-search-query-input .django-operators .suggestion-name:has(+ .suggestion-detail) { max-width: none; }
+      .django-search-query-input .suggestion.django-operators .suggestion-detail {
+        grid-column: 2; margin-left: 0; max-width: none; text-align: left;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+    }
+    @container (max-width: 450px) {
+      .django-search-query-input .suggestion { gap: 7px; }
+      .django-search-query-input .suggestion-detail { max-width: 54%; }
+      .django-search-query-input .django-query-icon { padding: 0 6px; }
+      .django-search-query-input .query { padding-inline: 7px; }
+    }
+    .django-search-query-input .touch-tip { display: none; }
+    @media (pointer: coarse) {
+      .django-search-query-input .query { font-size: 16px; min-height: 36px; }
+      .django-search-query-input .suggestion { min-height: 44px; }
+      .django-search-query-input .django-query-clear { width: 44px; height: 36px; flex-shrink: 0; }
+      .django-search-query-input .key-tip { display: none; }
+      .django-search-query-input .touch-tip { display: inline; }
+    }
+
+.django-search-query-input .suggestions {position:absolute; top:100%; left:0; width:100%; z-index:1001;}
+/* Keep suggestions in the dialog flow on browsers without anchored popovers. */
+:is(dialog, .editor-body) .django-search-query-input { anchor-name: --django-search-query-input; }
+:is(dialog, .editor-body) .django-search-query-input .suggestions { position: static; }
+:is(dialog, .editor-body) .django-search-query-input .suggestion-detail { min-width: 0; white-space: normal; }
+:is(dialog, .editor-body) .django-search-query-input .suggestions[popover] {
+  position: fixed; position-anchor: --django-search-query-input; position-visibility: anchors-visible;
+  inset: auto; left: anchor(left); top: anchor(bottom); width: anchor-size(width);
+  margin: 5px 0; padding: 0; color: inherit;
+}
+:is(dialog, .editor-body) .django-search-query-input .suggestions[popover][data-above] { top: auto; bottom: anchor(top); }
+.django-search-query-input [hidden] {display:none !important;}
+.django-search-query-input:not([data-ready]) .enhanced {display:none;}
+.django-search-query-input .feedback:empty {display:none;}
+
+.django-search-standalone { margin: 0; padding: 1rem; background: Canvas; font: 1rem system-ui, sans-serif; }
+.django-search-standalone form { display: flex; align-items: flex-start; gap: .5rem; max-width: 81rem; margin: 0 auto; }
+.django-search-standalone .query { min-height: 36px; }
+.django-search-standalone button[type=submit] { min-height: 38px; padding-inline: 1rem; border: 1px solid #9a3051; border-radius: 4px; color: white; background: #a62d54; font: inherit; cursor: pointer; }
+@media (max-width: 600px), (pointer: coarse) {
+  .django-search-standalone button[type=submit] { display: none; }
+}
+@media (max-width: 420px) { .django-search-standalone { padding: .65rem; } }
+
+html[data-theme="light"] .django-search-query-input { color-scheme: light; }
+html[data-theme="dark"] .django-search-query-input { color-scheme: dark; }

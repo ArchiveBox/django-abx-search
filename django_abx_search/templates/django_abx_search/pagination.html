@@ -1,0 +1,16 @@
+{% load i18n %}
+<nav class="{% block classes %}queryset-pagination{% endblock %}" {% block attributes %}aria-label="{% translate 'Pages' %}"{% endblock %}>
+  <div class="queryset-pagination-controls">
+    {% block controls %}
+    {% firstof page_number page_obj.number as current_number %}
+    {% if previous_page_url %}<a class="queryset-pagination-control" href="{{ previous_page_url }}" rel="prev">{% translate "Previous" %}</a>{% endif %}
+    {% for link in page_links %}
+      {% if link.number|stringformat:"s" == current_number %}<span class="queryset-pagination-control" aria-current="page">{{ link.number }}</span>
+      {% elif link.url %}<a class="queryset-pagination-control" data-page-width="{{ link.widths|join:' ' }}" href="{{ link.url }}" aria-label="{% translate 'Page' %} {{ link.number }}">{{ link.number }}</a>
+      {% else %}<span class="queryset-pagination-gap" data-page-width="{{ link.widths|join:' ' }}" aria-hidden="true">{{ link.number }}</span>{% endif %}
+    {% empty %}<span class="queryset-pagination-control" aria-current="page">{{ current_number }}</span>{% endfor %}
+    {% if next_page_url %}<a class="queryset-pagination-control" href="{{ next_page_url }}" rel="next">{% translate "Next" %}</a>{% endif %}
+    {% endblock %}
+  </div>
+  <p class="queryset-pagination-summary">{% block summary %}{% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}{% endblock %}</p>
+</nav>

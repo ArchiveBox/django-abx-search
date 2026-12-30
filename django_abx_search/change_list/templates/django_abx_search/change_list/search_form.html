@@ -1,0 +1,50 @@
+{% load i18n static %}
+{% if cl.search_fields or cl.has_filters %}
+<div id="toolbar"{% block toolbar_attrs %}{% endblock %}>
+{% if cl.search_fields %}
+<h2 id="changelist-search-form" class="visually-hidden">{% blocktranslate with name=cl.opts.verbose_name_plural %}Search {{ name }}{% endblocktranslate %}</h2>
+{% endif %}
+<div class="changelist-toolbar-row">
+{% block toolbar_tools %}{% endblock %}
+{% if cl.search_fields %}
+{% if cl.embedded_changelist %}
+<div id="changelist-search" data-embedded-search="1" role="search" aria-labelledby="changelist-search-form">
+{% else %}
+<form id="changelist-search" method="get" role="search" aria-labelledby="changelist-search-form">
+{% endif %}
+<div>
+{% block search_input %}
+<span class="search-input-wrap">
+    <span class="search-input-addon">
+        <label for="searchbar"><img src="{% static "admin/img/search.svg" %}" alt="Search"></label>
+    </span>
+    <input type="text" size="40" name="{{ search_var }}" value="{{ cl.query }}" id="searchbar" aria-label="Search"{% if cl.search_placeholder %} placeholder="{{ cl.search_placeholder }}"{% else %}{% block search_placeholder %}{% endblock %}{% endif %}{% if cl.search_help_text %} aria-describedby="searchbar_helptext"{% endif %}>
+</span>
+{% endblock %}
+<button type="{% if cl.embedded_changelist %}button{% else %}submit{% endif %}" class="changelist-search-submit">{% translate 'Search' %}</button>
+{% block search_count %}
+{% if show_result_count %}
+    <span class="small quiet">{% blocktranslate count counter=cl.result_count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %} (<a href="?{% if cl.is_popup %}{{ is_popup_var }}=1{% if cl.add_facets %}&{% endif %}{% endif %}{% if cl.add_facets %}{{ is_facets_var }}{% endif %}">{% if cl.show_full_result_count %}{% blocktranslate with full_result_count=cl.full_result_count %}{{ full_result_count }} total{% endblocktranslate %}{% else %}{% translate "Show all" %}{% endif %}</a>)</span>
+{% endif %}
+{% endblock %}
+{% block search_filters %}
+{% for key, values in cl.filter_params.items %}
+    {% if key != search_var and key != "p" %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}
+{% endfor %}
+{% endblock %}
+</div>
+{% if cl.search_help_text %}
+<br class="clear">
+<div class="help" id="searchbar_helptext">{{ cl.search_help_text }}</div>
+{% endif %}
+{% if cl.embedded_changelist %}</div>{% else %}</form>{% endif %}
+{% endif %}
+{% if cl.has_filters and not cl.embedded_changelist %}
+  <button type="button" class="button filter-pane-toggle" id="changelist-toolbar-filter-toggle" aria-expanded="false">
+    {% block filter_label %}<span class="filters-open-label">{% translate "Filters" %} ◂</span><span class="filters-closed-label">{% translate "Filters" %} ▸</span>{% endblock %}
+  </button>
+  <script>document.currentScript.previousElementSibling.setAttribute('aria-expanded', String(!document.body.classList.contains('filters-collapsed')));</script>
+{% endif %}
+</div>
+</div>
+{% endif %}

@@ -1,0 +1,6 @@
+{% for row in rows %}
+<label data-result-id="{{ row.pk }}">
+  <input type="checkbox" value="{{ row.pk }}" aria-label="{{ row.title }}">
+  {{ row.title }} <span>{{ row.author }}</span>
+</label>
+{% endfor %}

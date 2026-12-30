@@ -1,0 +1,53 @@
+{% load static %}
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book catalog</title>
+<style>
+  body { margin: 0; color: #20354c; font: 16px system-ui; }
+  main { padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  form { display: flex; gap: 8px; }
+  input, button { font: inherit; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; }
+  input { flex: 1; min-width: 0; }
+  button { background: #246381; color: white; cursor: pointer; border-color: #246381; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #dae3ea; }
+  th { background: #ebf6fc; }
+  .public-count { color: #566879; font-size: 14px; }
+  .search-stream-status svg { width: 16px; height: 16px; }
+</style>
+<main id="content-main">
+  <h1>Book catalog</h1>
+  <div id="changelist">
+    <div id="toolbar">
+      <form id="changelist-search" action="/search/">
+        <input type="search" name="q" aria-label="Search books">
+        <button>Search</button>
+      </form>
+    </div>
+    <p class="public-count">{{ rows|length }} book{{ rows|length|pluralize }}</p>
+    <div class="results">
+      {% if rows %}
+      <table id="result_list">
+        <thead><tr><th>Title</th><th>Author</th></tr></thead>
+        <tbody>
+          {% for book in rows %}<tr data-result-id="{{ book.pk }}"><td>{{ book.title }}</td><td>{{ book.author }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</main>
+<script src="{% static 'django_abx_search/search_stream.js' %}"></script>
+<script>
+  document.addEventListener('submit', changelistSearch({
+    pageSize: 12,
+    readOnly: true,
+    fetchSearch(list, controller) {
+      const url = new URL(document.querySelector('#changelist-search').action);
+      url.searchParams.set('q', list.searchParams.get('q'));
+      url.searchParams.set('rows', 'table');
+      return fetch(url, {signal: controller.signal});
+    }
+  }));
+</script>

@@ -1,0 +1,13 @@
+{% extends "django_abx_search/change_list/base.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'django_abx_search/change_list/change_list.css' %}">
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="{% static 'django_abx_search/change_list/controls.js' %}" defer></script>
+  <script src="{% static 'django_abx_search/change_list/change_list.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book catalog</title>
+  <link href="{% static 'django_abx_search/pagination.css' %}" rel="stylesheet">
+  <style>
+    body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: #172c36; }
+    main { padding: 24px; --darkened-bg: #d7eee9; --body-quiet-color: #425d62; }
+    h1 { font-size: 21px; margin: 0 0 12px; }
+    form { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, button { font: inherit; border-radius: 6px; padding: 7px 12px; }
+    input { flex: 1; min-width: 0; border: 1px solid #b5c8d0; }
+    button { background: #246654; color: white; border: 0; cursor: pointer; }
+    article { display: flex; justify-content: space-between; gap: 4px; padding: 12px 0; }
+    article + article { border-top: 1px solid #e4e7ec; }
+    code { font-family: inherit; color: #246654; font-size: 14px; }
+    @media(max-width: 550px) { article { flex-direction: column; } main { padding: 12px; --pagination-control-size: 30px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Book catalog</h1>
+    <form method="get">
+      <input type="search" name="q" aria-label="Title or author" placeholder="Title or author" value="{{ view.query }}">
+      <button>Search</button>
+    </form>
+    {% for book in object_list %}
+      <article><span>{{ book.title }}</span><code>{{ book.author }}</code></article>
+    {% endfor %}
+    {% include "django_abx_search/pagination.html" %}
+  </main>
+</body>
+</html>

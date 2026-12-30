@@ -1,0 +1,42 @@
+{% load i18n admin_change_list %}
+{% block summary %}
+<span class="action-summary"{% block summary_attrs %}{% endblock %} data-count-exact="{% if cl.result_count_exact == False %}false{% else %}true{% endif %}" data-count-cached="{{ cl.result_count_cached|yesno:'true,false' }}" data-display-count="{% firstof cl.display_result_count cl.result_count "0" %}" data-page-count="{{ cl.result_list|length }}" data-result-count="{{ cl.result_count }}" data-full-result-count="{{ cl.full_result_count|default:cl.result_count }}">
+  {% block selection_menu %}
+    {% include "django_abx_search/change_list/selection_menu.html" with prefix="action" menu_class="action-menu" menu_index=action_index %}
+  {% endblock %}
+  {# Streamed search updates the loaded row count even when no actions are available. #}
+  <span class="action-counter hidden" data-actions-icnt="{{ cl.result_list|length }}" style="display: none !important;" aria-hidden="true">{{ selection_note }}</span>
+  {% if action_form %}
+  <span class="action-selected-count">
+    <span class="action-selected-current">0</span>
+    /
+    <a class="action-page-select" href="#" title="{% translate "Select all rows on this page" %}">{{ cl.result_list|length|intcomma }}</a>
+    {% translate 'selected' %}
+  </span>
+  <span class="action-total-count">
+    {% if cl.display_result_count != None %}
+      <a class="action-match-count-static action-total-select" href="#" title="{% translate "Select all matching rows across all pages" %}">{% if cl.result_count_cached %}≈{% endif %}{{ cl.display_result_count|intcomma }}{% if cl.result_count_exact == False and not cl.result_count_cached %}+{% endif %}</a> total
+    {% elif cl.full_result_count and cl.full_result_count != cl.result_count %}
+      <a class="action-match-count-static action-total-select" href="#" title="{% translate "Select all matching rows across all pages" %}">{{ cl.result_count|intcomma }}</a>
+      {% translate 'filtered' %} /
+      <a class="action-total-reset" href="?" title="{% translate "Show all rows" %}">{{ cl.full_result_count|intcomma }}</a>
+      {% if total_label %}{{ total_label }}{{ cl.full_result_count|pluralize }}{% else %}{% translate 'total' %}{% endif %}
+    {% else %}
+      <a class="action-total-reset" href="?" title="{% translate "Show all rows" %}">{{ cl.result_count|intcomma }}</a>
+      {% if total_label %}{{ total_label }}{{ cl.result_count|pluralize }}{% else %}{% translate 'total' %}{% endif %}
+    {% endif %}
+  </span>
+  {% if across_class %}<span class="{{ across_class }}"{% if cl.result_count == cl.result_list|length %} hidden{% endif %}>{% endif %}
+  {% if across_class or cl.result_count != cl.result_list|length %}
+  <span class="all hidden">{% if across_class %}All matching {{ cl.opts.verbose_name_plural|lower }} selected{% elif cl.display_result_count != None %}All matching rows selected{% else %}{{ selection_note_all }}{% endif %}</span>
+  <span class="question hidden">
+      <a role="button" href="#" title="{% translate "Click here to select the objects across all pages" %}">{% if across_class %}Select all matching {{ cl.opts.verbose_name_plural|lower }}{% elif cl.display_result_count != None %}Select all matching rows{% else %}{% blocktranslate with cl.result_count as total_count %}Select all {{ total_count }} {{ module_name }}{% endblocktranslate %}{% endif %}</a>
+  </span>
+  <span class="clear hidden"><a role="button" href="#">{% translate "Clear selection" %}</a></span>
+  {% endif %}
+  {% if across_class %}</span>{% endif %}
+  {% else %}
+  <span class="action-total-count"><span class="action-match-count-static">{% if cl.result_count_cached %}≈{% endif %}{{ cl.display_result_count|default_if_none:cl.result_count|intcomma }}{% if cl.result_count_exact == False and not cl.result_count_cached %}+{% endif %}</span> total</span>
+  {% endif %}
+</span>
+{% endblock %}
