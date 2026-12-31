@@ -3,8 +3,9 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from django.db import connection
 from django.db.models import BinaryField, BooleanField, Case, Func, Q, TextField, Value, When
-from django.db.models.functions import Cast, Coalesce, Length, Lower, StrIndex
+from django.db.models.functions import Cast, Coalesce, Left, Length, Lower, Right, StrIndex
 from django.db.models.lookups import EndsWith, Exact, GreaterThan, IRegex, StartsWith
 
 
@@ -295,9 +296,17 @@ def substring(field, value, *, match_case=None):
         lookup, value = value.lookup, value.value
     if lookup:
         if isinstance(field, str):
-            return Q(**{f"{field}__{lookup}": value})
-        comparison = {"startswith": StartsWith, "endswith": EndsWith, "exact": Exact}[lookup]
-        return Q(comparison(field, Value(value)))
+            condition = Q(**{f"{field}__{lookup}": value})
+        else:
+            comparison = {"startswith": StartsWith, "endswith": EndsWith, "exact": Exact}[lookup]
+            condition = Q(comparison(field, Value(value)))
+        # SQLite implements both lookups with ASCII case-insensitive LIKE.
+        # Keep the prefix lookup for index access and verify the matched
+        # characters with equality, just as exact matches already do.
+        if lookup != "exact" and connection.vendor == "sqlite":
+            edge = Left if lookup == "startswith" else Right
+            condition &= Q(Exact(edge(Coalesce(field, Value(""), output_field=TextField()), len(value)), Value(value)))
+        return condition
     if match_case is None:
         match_case = has_uppercase(value)
     text = Coalesce(field, Value(""), output_field=TextField())

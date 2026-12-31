@@ -23,9 +23,14 @@ def test_anchors_apply_to_unquoted_edges_of_each_operand():
 
 @pytest.mark.django_db
 def test_anchored_book_filters():
+    from django.db import connection
+    from django.db.models.lookups import Exact
+
     load_books()
     for query, lookup, expected in (
         ('title:^"The Adventures"', "startswith", {74, 1661}),
+        ("title:^THE", "startswith", set()),
+        ("title:WORLD$", "endswith", set()),
         ('title:"World"$', "endswith", {139}),
         ('title:^"The Lost World"$', "exact", {139}),
         ('title:^"The Lost"$', "exact", set()),
@@ -33,7 +38,12 @@ def test_anchored_book_filters():
     ):
         term = parse(query, operators={"title"})
         predicate = substring("title", term)
-        assert predicate.children == [(f"title__{lookup}", term.value)]
+        if connection.vendor == "sqlite" and lookup != "exact":
+            comparison, verification = predicate.children
+            assert comparison == (f"title__{lookup}", term.value)
+            assert isinstance(verification, Exact)
+        else:
+            assert predicate.children == [(f"title__{lookup}", term.value)]
         assert set(Book.objects.filter(predicate).values_list("pk", flat=True)) == expected
 
 
