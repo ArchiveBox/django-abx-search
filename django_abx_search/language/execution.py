@@ -6,10 +6,11 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from collections.abc import Callable
 from contextlib import ExitStack, closing
+from functools import cached_property
 from itertools import chain, islice
 from subprocess import SubprocessError
+from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import EmptyResultSet
 from django.db import connections
@@ -48,8 +49,11 @@ class ProviderSearch(SQLSearch, ABC):
     scan_exempt_fields = ()
     # Only searches with a fallback provider observe its first connection
     # and enforce a scan budget. The application owns availability policy.
-    observe_backend: Callable[[bool], None]
-    scan_available: Callable[[], bool]
+    if TYPE_CHECKING:
+
+        def observe_backend(self, connected: bool) -> None: ...
+        def scan_available(self) -> bool: ...
+
     scan_deadline: float | None = None
     fallback_candidates = 0
     search_fallback = None
@@ -59,9 +63,9 @@ class ProviderSearch(SQLSearch, ABC):
     extra_hits = None
     remaining_hits = None
 
-    @property
     @abstractmethod
-    def backend(self):
+    @cached_property
+    def backend(self) -> Any:
         """The selected search backend, or None when no index or scanner is enabled."""
 
     @abstractmethod
@@ -70,14 +74,14 @@ class ProviderSearch(SQLSearch, ABC):
         An omitted answer is unknown and cannot satisfy a negation.
         """
 
-    @property
+    @cached_property
     def env(self):
         return {}
 
     def normalize(self, value):
         return self.scope.model._meta.pk.to_python(value)
 
-    @property
+    @cached_property
     def index(self):
         return self.backend
 

@@ -1,6 +1,6 @@
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from copy import copy
-from typing import cast
+from typing import Generic, TypeVar, cast
 
 from django.contrib.admin import ModelAdmin
 from django.contrib.admin.templatetags.admin_list import ResultList, result_list, results
@@ -11,8 +11,10 @@ from django.http import HttpRequest, HttpResponse
 from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
+T = TypeVar("T", bound=Model)
 
-class ResultRows:
+
+class ResultRows(Generic[T]):
     """Render a table whose columns are ModelAdmin display methods, including batches rendered later."""
 
     def __init__(
@@ -20,8 +22,8 @@ class ResultRows:
         admin: ModelAdmin,
         names: Sequence[str],
         *,
-        links: Sequence[str] | None,
-        url_for_result: Callable[[Model], str],
+        links: Container[str] | None,
+        url_for_result: Callable[[T], str],
         preserved_filters: str = "",
         classes: Mapping[str, str] | None = None,
     ):
@@ -46,7 +48,7 @@ class ResultRows:
             for name, column in zip(self.names, self.columns, strict=True)
         ]
 
-    def render(self, objects: Iterable[Model]) -> list[ResultList]:
+    def render(self, objects: Iterable[T]) -> list[ResultList]:
         rows = []
         for obj in objects:
             row = ResultList(None)
