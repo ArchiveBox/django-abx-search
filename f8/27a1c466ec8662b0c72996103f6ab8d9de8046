@@ -1,0 +1,98 @@
+tests/templates/admin/catalog/book/change_list_results.html
+  s_4d5480e7cb9b7a::t_3c1d2bdd038ffc 1-2
+tests/templates/admin/catalog/book/rows.html
+  s_4d5480e7cb9b7a::t_af1e49e072ab68 1-2
+django_abx_search/change_list/templates/django_abx_search/change_list/pagination.html
+  s_4d5480e7cb9b7a::t_4cb63cc4fc2309 1-15
+tests/test_change_list.py
+  s_4d5480e7cb9b7a::t_af1e49e072ab68 242-269
+  s_4d5480e7cb9b7a::t_3c1d2bdd038ffc 204-241
+tests/urls.py
+  s_4d5480e7cb9b7a::t_3c1d2bdd038ffc 15,50-51,55-73,78-85
+  s_4d5480e7cb9b7a::t_af1e49e072ab68 16,19,52-54,74-77
+  s_4d5480e7cb9b7a::t_2d7edd43723582 86-87
+tests/test_paginators.py
+  s_4d5480e7cb9b7a::t_2484528d990caa 114-123,125-136
+  s_4d5480e7cb9b7a::t_af1e49e072ab68 124
+django_abx_search/change_list/results.py
+  s_4d5480e7cb9b7a::t_56c2ffbd0cb2ca 80-81,90-93,96-97,100,102-105,107,109-116,125-130,132-134
+  s_4d5480e7cb9b7a::t_80f2dfcc5fc756 94-95,98,108,131
+  s_4d5480e7cb9b7a::t_a8ead1db13612a 3,84,99
+  s_4d5480e7cb9b7a::t_af1e49e072ab68 10-11,82-83,85-89,117-124
+  s_4d5480e7cb9b7a::t_1dc4a46ff947f5 1-2,4-9,12-79
+  s_4d5480e7cb9b7a::t_1f700957520b3c 101,106
+django_abx_search/stream/__init__.py
+  s_4d5480e7cb9b7a::t_b2f067b523db54 31-48
+  s_994bf837567c7c::t_b6abc40ce5627d 326,488
+tests/test_search_providers.py
+  s_4d5480e7cb9b7a::t_39d296b4fd9f1b 155-165
+django_abx_search/change_list/pagination.py
+  s_4d5480e7cb9b7a::t_a8ead1db13612a 53-54,125
+  s_4d5480e7cb9b7a::t_8f5cef5ae76520 1-7,9-10,12-52,55-119,121-124,126-135
+  s_4d5480e7cb9b7a::t_9df60042c968de 11
+  s_4d5480e7cb9b7a::t_0d49b9e811413f 8,120
+tests/templates/admin/catalog/book/change_list.html
+  s_4d5480e7cb9b7a::t_3c1d2bdd038ffc 1
+  s_4d5480e7cb9b7a::t_275c00cb3f2ee4 2
+tests/templates/admin/catalog/book/panel.html
+  s_4d5480e7cb9b7a::t_275c00cb3f2ee4 1-2
+django_abx_search/backends/__init__.py
+  s_4d5480e7cb9b7a::t_871827ac01b9e8 7,17-24
+  s_4d5480e7cb9b7a::t_4e276cbbc8214e 25-26
+django_abx_search/language/execution.py
+  s_4d5480e7cb9b7a::t_27457cc95cf115 9,49-53,56-57,61-65
+  s_4d5480e7cb9b7a::t_3d0aab44daf622 58,378-379
+  s_4d5480e7cb9b7a::t_8b8c76a5b4b6da 1-8,10-47,54-55,59-60,66-72,79-190,192-205,207-213,215-291,293-356,358-368,370-377,380-482,488-613
+  s_4d5480e7cb9b7a::t_39d296b4fd9f1b 483-487
+  s_4d5480e7cb9b7a::t_871827ac01b9e8 48,77-78,191,206,214,292,357,369
+  s_4d5480e7cb9b7a::t_c4881a40bc675e 73-76
+django_abx_search/change_list/templates/django_abx_search/change_list/change_list_results.html
+  s_4d5480e7cb9b7a::t_4cb63cc4fc2309 1-51
+tests/test_stream.py
+  s_994bf837567c7c::t_b7cb2e8886fed7 299-337
+django_abx_search/pagination/paginators.py
+  s_4d5480e7cb9b7a::t_ec16c0f06e0a3a 4,8,10,115-125,152-163,165-177,179-187,190-266
+  s_4d5480e7cb9b7a::t_39c2d81b91864a 164,178
+  s_4d5480e7cb9b7a::t_80f2dfcc5fc756 7,188-189
+  s_4d5480e7cb9b7a::t_ac3b0c87c3c733 1,267-268
+tests/test_operator_search.py
+  s_4d5480e7cb9b7a::t_27457cc95cf115 286,293-299
+  s_4d5480e7cb9b7a::t_6aafeb87590f2e 241-243,260-264
+  s_4d5480e7cb9b7a::t_39d296b4fd9f1b 228-240,244-259,265-285,287-292,300-314
+django_abx_search/language/__init__.py
+  s_4d5480e7cb9b7a::t_871827ac01b9e8 266-337
+  s_4d5480e7cb9b7a::t_a955bcac823cf7 265
+django_abx_search/stream/queryset.py
+  s_4d5480e7cb9b7a::t_ec3f8d87126aea 1-4,6-8,10-15,21-23,26-27,32-33,35,37-41,45,48-51,69,74,77-82,85,87-90,92-97
+  s_994bf837567c7c::t_b7cb2e8886fed7 5,9,16-20,24-25,28-31,34,36,46-47,52-68,70-73,75-76,83-84,86,91
+  s_994bf837567c7c::t_270cbff77127dc 42-43
+  s_4d5480e7cb9b7a::t_c508e4a9ef70aa 44
+django_abx_search/pagination/models.py
+  s_4d5480e7cb9b7a::t_c7c3b8294a37a6 4-5,22,104
+tests/providers.py
+  s_4d5480e7cb9b7a::t_2c9a359587c54d 4,39-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f827a1c466ec8662b0c72996103f6ab8d9de8046",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_994bf837567c7c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ce3d-0e51-7fb0-bbf5-cb4f9e0c02cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
