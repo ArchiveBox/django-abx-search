@@ -12,8 +12,11 @@ from django.shortcuts import render
 from django.urls import path
 from django.views.generic import ListView
 
+from django_abx_search.change_list.pagination import PagedChangeList
+from django_abx_search.change_list.results import search_rows_response
 from django_abx_search.pagination.paginators import AcceleratedPaginator
 from django_abx_search.pagination.search import QuerySetSearch
+from django_abx_search.stream import search_row_cursor
 
 admin.site.unregister(FlatPage)
 
@@ -42,6 +45,44 @@ class PageAdmin(FlatPageAdmin):
     @admin.action(description="Allow public access")
     def allow_public_access(self, request, queryset):
         queryset.update(registration_required=False)
+
+
+class BookChangeList(PagedChangeList):
+    def get_results(self, request):
+        self.load_page(request, preview=request.headers.get("X-Search-Fragment") == "preview")
+        if previous := request.headers.get("X-Search-Rows"):
+            self.retained_rows, self.row_cursor = search_row_cursor(self.result_list, previous)
+        self.display_result_count = self.observed_count
+        self.result_count_cached = False
+        self.set_page_links(has_next=self.has_next_page)
+
+
+@admin.register(Book)
+class BookAdmin(admin.ModelAdmin):
+    list_display = ("book_title", "byline")
+    list_display_links = ("book_title",)
+    search_fields = ("title", "author")
+    list_per_page = 4
+    list_max_show_all = 10
+    ordering = ("title",)
+    paginator = AcceleratedPaginator
+    show_full_result_count = False
+    change_list_template = "admin/catalog/book/change_list.html"
+
+    def get_changelist(self, request, **kwargs):
+        return BookChangeList
+
+    def changelist_view(self, request, extra_context=None):
+        response = super().changelist_view(request, extra_context)
+        return search_rows_response(request, response, template_name="admin/catalog/book/rows.html", infinite_scroll=True)
+
+    @admin.display(description="Title", ordering="title")
+    def book_title(self, obj):
+        return obj.title
+
+    @admin.display(description="Author", ordering="author")
+    def byline(self, obj):
+        return obj.author
 
 
 admin.site.enable_nav_sidebar = False

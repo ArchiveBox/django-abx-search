@@ -296,3 +296,42 @@ def test_search_row_cursor():
     assert retained == 0
     assert search_row_cursor(books, cursor)[0] == 2
     assert search_row_cursor(books[1:], cursor)[0] == 0
+
+
+def test_search_membership_and_page_keys(rf, django_user_model):
+    from django.http import QueryDict
+
+    from django_abx_search.stream import search_cache_key, sql_page_key
+
+    request = rf.get("/books/")
+    request.user = django_user_model.objects.create_user(username="librarian")
+
+    def key(query, viewer=request.user.pk):
+        return search_cache_key("/books/", QueryDict(query), prefix="books:", scope={"user": viewer}, exclude=("p", "o"))
+
+    membership = key("author=Austen&language=en&language=fr")
+    assert membership == key("language=en&language=fr&author=Austen&o=title&p=2")
+    assert membership != key("author=Austen&language=fr&language=en")
+    assert membership != key("author=Austen&language=en&language=fr", viewer=None)
+
+    page = sql_page_key(request, "/books/?author=Austen&o=title", "first", prefix="page:")
+    assert page == sql_page_key(request, "/books/?o=title&author=Austen", "first", prefix="page:")
+    assert page != sql_page_key(request, "/books/?author=Austen&o=-title", "first", prefix="page:")
+    assert page != sql_page_key(request, "/books/?author=Austen&o=title", "next", prefix="page:")
+
+
+def test_streamed_page_lookahead_and_count():
+    from catalog.models import Book
+
+    from django_abx_search.stream import SearchCount
+    from django_abx_search.stream.queryset import iter_search_matches
+
+    stop = threading.Event()
+    books = Book.objects.filter(author="Jane Austen").order_by("title")
+    assert list(iter_search_matches(stop, page_query=books, page_size=2)) == [158, 105, 1342]
+    assert list(iter_search_matches(stop, ranked_query=books, page_size=2, requested_sort=True)) == [158, 105, 1342, SearchCount(4)]
+    assert list(iter_search_matches(stop, ranked_query=books, page_size=2, fragments=True)) == [158, 105, 1342]
+    results = iter_search_matches(stop, page_query=books, page_size=2)
+    assert next(results) == 158
+    stop.set()
+    assert list(results) == []

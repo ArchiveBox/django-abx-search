@@ -1,6 +1,8 @@
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models
 
+from .paginators import hydrate_page
+
 
 class PagedQuerySet(models.QuerySet):
     """Use `objects = PagedQuerySet.as_manager()` on a model when a batch job needs to read and update many records.
@@ -17,6 +19,7 @@ class PagedQuerySet(models.QuerySet):
         # less predictable orderings the iterator uses offsets.
         # Django's iterator keeps one SQLite cursor open even between chunks.
         # Finishing each read limits lock waits when the caller also writes.
+        assert self.model is not None
         pk_field = self.model._meta.pk.name
         raw_ordering = tuple(self.query.order_by or self.model._meta.ordering or (pk_field,))
 
@@ -98,12 +101,6 @@ class PagedQuerySet(models.QuerySet):
 
             pk_idx = value_field_names.index(pk_field)
             row_ids = [row[pk_idx] for row in batch_rows]
-            rows_by_id = {obj.pk: obj for obj in self.filter(pk__in=row_ids).order_by()}
-
-            for row in batch_rows:
-                row_id = row[pk_idx]
-                obj = rows_by_id.get(row_id)
-                if obj is not None:
-                    yield obj
+            yield from hydrate_page(self, row_ids)
 
             last_values = batch_rows[-1][: len(ordered_field_names)]

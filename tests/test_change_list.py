@@ -201,3 +201,69 @@ def test_mobile_compact_count(count, label):
     from django_abx_search.change_list.templatetags.admin_change_list import compact_count
 
     assert compact_count(count) == label
+
+
+def test_paged_change_list(admin_client):
+    from catalog.models import Book, load_books
+    from django.urls import reverse
+
+    from django_abx_search.change_list.results import ResultRows, result_context
+
+    load_books()
+    url = reverse("admin:catalog_book_changelist")
+    response = admin_client.get(url, {"p": 2, "all": 1})
+    assert response.status_code == 200
+    cl = response.context_data["cl"]
+    assert cl.page_num == 2 and not cl.show_all
+    assert cl.result_list == list(Book.objects.order_by("title")[4:8])
+    assert not cl.result_count_exact and cl.display_result_count == 9
+    assert cl.next_page_url == "?p=3" and cl.previous_page_url == "?p=1"
+    assert b"9+</span>" in response.content
+    assert b'class="sortoptions"' in response.content
+
+    response = admin_client.get(url, {"q": "Austen", "all": 1})
+    assert response.status_code == 200
+    cl = response.context_data["cl"]
+    assert cl.page_num == 1 and cl.show_all
+    assert cl.result_count_exact and cl.display_result_count == 4
+    assert cl.next_page_url is None and cl.previous_page_url is None
+    assert b'aria-current="page">1</span>' in response.content
+    assert b"Emma" in response.content
+    table = ResultRows(cl.model_admin, cl.list_display, links=cl.list_display_links, url_for_result=cl.url_for_result)
+    rows = table.render(cl.result_list)
+    assert 'class="action-checkbox"' in rows[0][0]
+    assert "Emma" in rows[0][1]
+    assert "Jane Austen" in rows[0][2]
+    assert cl.preserved_filters
+    context = result_context(cl, rows, "")
+    assert context["cl"] is cl
+    assert cl.preserved_filters in rows[0][1]
+    assert admin_client.get(url, {"p": 20}).status_code == 302
+
+
+def test_search_rows_response(admin_client):
+    from catalog.models import load_books
+    from django.urls import reverse
+
+    load_books()
+    url = reverse("admin:catalog_book_changelist")
+    preview = admin_client.get(url, headers={"X-Search-Rows": "0", "X-Search-Fragment": "preview"})
+    assert preview.status_code == 200
+    assert preview["X-Search-More-Rows"] == "1"
+    first = preview.context_data["cl"].result_list
+    assert len(first) == 1
+    response = admin_client.get(url, headers={"X-Search-Rows": preview["X-Search-Rows"], "X-Search-Fragment": "rows"})
+    assert response.status_code == 200
+    assert response["X-Search-Retained"] == "1"
+    assert response["X-Search-Page-Filled"] == "1"
+    assert "X-Search-Generation" in response["Vary"]
+    page = response.context_data["cl"].result_list
+    assert len(page) == 4 and page[:1] == first
+    assert response.context_data["additions"].result_list == page[1:]
+    assert first[0].title.encode() not in response.content
+    assert page[-1].title.encode() in response.content
+    following = admin_client.get(url, {"p": 2}, headers={"X-Search-Fragment": "rows", "X-Search-Rows": "0"})
+    assert following.status_code == 200
+    assert following.context_data["cl"] is following.context_data["additions"]
+    assert following["X-Search-Rows"] != response["X-Search-Rows"]
+    assert all(book.title.encode() not in following.content for book in page)

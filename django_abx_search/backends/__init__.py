@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from contextvars import copy_context
 from itertools import islice
+from uuid import UUID
 
 from django.db import connections
 from django.db.models import Case, Expression, F, IntegerField, Q, QuerySet, UUIDField, Value, When
@@ -11,6 +12,16 @@ from django.db.models.expressions import RawSQL
 
 MAX_SEARCH_RANK_IDS = 500
 INDEX_READERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search-index")
+
+
+def normalize_uuid(value) -> str | None:
+    """Return a compact UUID string from a search provider result."""
+    if isinstance(value, UUID):
+        return value.hex
+    value = str(value).strip().lower().replace("-", "")
+    if len(value) != 32 or any(char not in "0123456789abcdef" for char in value):
+        return None
+    return value
 
 
 def normalize_search_backend_name(backend_name: str | None) -> str:

@@ -1,0 +1,15 @@
+{% extends "django_abx_search/pagination.html" %}
+{% load admin_change_list i18n %}
+{% block classes %}paginator {{ block.super }}{% endblock %}
+{% block attributes %}aria-label="{% block page_label %}{% translate 'Pages' %}{% endblock %}"{% if cl.pagination_pending %} data-pagination-pending{% elif cl.result_count_exact %} data-total="{{ cl.display_result_count }}"{% endif %}{% endblock %}
+{% block controls %}
+    {% if not cl.external_provider %}
+    {% with page_number=cl.page_num page_links=cl.display_page_links previous_page_url=cl.previous_page_url next_page_url=cl.next_page_url %}{{ block.super }}{% endwith %}
+    {% endif %}
+    {% block actions %}{% endblock %}
+{% endblock %}
+{% block summary %}
+    {% if cl.display_num_pages %}Page {{ cl.page_num }} of {% if cl.result_count_cached %}≈{% endif %}{{ cl.display_num_pages|intcomma }} · {% endif %}
+    <span data-pagination-count>{% if cl.result_count_cached %}≈{% endif %}{{ cl.display_result_count|intcomma }}{% if not cl.result_count_exact and not cl.result_count_cached %}+{% endif %}</span>
+    {% if cl.display_result_count == 1 and cl.result_count_exact %}{{ cl.opts.verbose_name|lower }}{% else %}{{ cl.opts.verbose_name_plural|lower }}{% endif %}
+{% endblock %}

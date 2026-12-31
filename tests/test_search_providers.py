@@ -152,3 +152,14 @@ def test_large_uuid_search_keeps_ranks_after_deletion():
     BookCopy.objects.filter(pk=copies[0].pk).delete()
     assert list(ranked.order_by("search_rank").values_list("pk", flat=True)) == [copy.pk for copy in copies[1:]]
     assert filter_search_ids(scope, [copy.pk for copy in copies]).count() == 519
+
+
+def test_normalize_uuid():
+    from uuid import uuid4
+
+    from django_abx_search.backends import normalize_uuid
+
+    key = uuid4()
+    assert normalize_uuid(key) == normalize_uuid(f" {str(key).upper()} ") == key.hex
+    assert normalize_uuid(str(key)[:-1]) is None
+    assert normalize_uuid("g" + key.hex[1:]) is None

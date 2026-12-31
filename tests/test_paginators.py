@@ -111,3 +111,26 @@ def test_ranked_ids(parallel):
     assert not indexed_predicate(Book, Q(author__icontains="Austen"))
     waves = [(scope, exact), (scope, Q(title__contains="e"))]
     assert list(iter_ranked_ids(waves, ["pk"], limit=6, parallel=parallel)) == [105, 158, 161, 1342, 11, 35]
+
+
+@pytest.mark.parametrize("copies", [520, 1100])
+def test_indexed_scope_page(db, copies):
+    from uuid import uuid4
+
+    from catalog.models import BookCopy
+    from django.db import connection
+
+    from django_abx_search.change_list.pagination import read_page_ids
+    from django_abx_search.pagination.paginators import indexed_scope_page
+
+    load_books()
+    BookCopy.objects.bulk_create(BookCopy(id=uuid4(), book_id=1342 if n % 3 else 158) for n in range(copies))
+    base = BookCopy.objects.values_list("pk", flat=True)
+    choices = base.filter(book=1342).order_by("pk")
+    for start in (0, 7, copies):
+        expected = list(choices[start : start + 5])
+        if connection.vendor == "sqlite":
+            assert indexed_scope_page(choices, base, start, 5, row_count=base.count) == expected
+        assert read_page_ids(choices, base, start, 5, row_count=base.count) == expected
+        assert read_page_ids(choices, base, start, 5, sql_search=True) == expected
+        assert read_page_ids(choices, base, start, 5, ranked_count=copies) == expected

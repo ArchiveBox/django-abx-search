@@ -225,3 +225,90 @@ def test_stream_respects_explicit_order_and_cancellation():
     assert next(rows) == 1342
     stop.set()
     assert list(rows) == []
+
+
+@pytest.mark.django_db
+def test_config_search_matches_nested_values_not_keys():
+    from django.db.models.functions import JSONObject
+
+    from django_abx_search.language import ConfigContains
+
+    load_books()
+    books = Book.objects.annotate(metadata=JSONObject(edition=JSONObject(author="author", title="title")))
+    assert list(books.filter(ConfigContains("metadata", "persuasion")).values_list("pk", flat=True)) == [105]
+    assert not books.filter(ConfigContains("metadata", "edition")).exists()
+    assert not books.filter(ConfigContains("metadata", "PERSUASION")).exists()
+    assert set(
+        books.filter(ConfigContains("metadata", parse('author:^"Jane Austen"$', operators={"author"}))).values_list("pk", flat=True)
+    ) == {105, 158, 161, 1342}
+
+
+@pytest.mark.django_db
+def test_provider_candidates_keep_scope_boolean_filters_and_order():
+    from providers import backends
+
+    from django_abx_search.language.execution import ProviderSearch
+    from django_abx_search.stream import SearchProgress
+
+    class TitleSearch(ProviderSearch):
+        backend = backends["word"]
+        candidate_fields = ("pk", "title")
+
+        def provider(self, backend, terms, rows):
+            for pk, book in rows.items():
+                positions = {term: book.title.casefold().find(term.value.casefold()) for term in terms}
+                yield (
+                    pk,
+                    {term: pos >= 0 for term, pos in positions.items()},
+                    {term: 1 / (1 + pos) for term, pos in positions.items() if pos >= 0},
+                )
+
+    load_books()
+    scope = Book.objects.exclude(pk=11)
+    tree = parse("adventures OR (author:Doyle AND ~hound)", operators={"author"})
+
+    def predicate(term):
+        if term.field == "author":
+            return substring("author", term)
+
+    progress = SearchProgress()
+    search = TitleSearch(scope, tree, predicate, progress=progress)
+    assert list(search.stream()) == [74, 1661, 139, 2097]
+    assert progress.checked == progress.total == scope.count()
+    assert not search.partial
+    ordered = TitleSearch(scope.order_by("-pk"), tree, predicate).queryset()
+    assert list(ordered.values_list("pk", flat=True)) == [2097, 1661, 139, 74]
+    assert not ordered.search_partial
+
+
+@pytest.mark.django_db(transaction=True)
+def test_provider_index_and_sql_share_scope_and_deduplicate():
+    from django.db import connection
+    from providers import Title
+
+    from django_abx_search.language.execution import ProviderSearch
+
+    class TitleIndex(Title):
+        def search_word_pages(self, query, *, environ, timeout):
+            # A provider runs in an index reader thread, outside Django's
+            # request cleanup. Release its own connection on that same thread.
+            try:
+                ids = list(self.search_content_ids(query.title(), environ=environ, timeout=timeout, stop_event=None))
+            finally:
+                connection.close()
+            yield ids
+
+    class BookSearch(ProviderSearch):
+        backend = TitleIndex()
+
+        def provider(self, backend, terms, rows):
+            for pk, book in rows.items():
+                yield pk, {t: t.value.title() == book.title for t in terms}, {}
+
+    load_books()
+    tree = parse("dracula OR emma OR persuasion OR title:emma", operators={"title"})
+    search = BookSearch(Book.objects.exclude(pk=105), tree, lambda t: substring("title", t) if t.field == "title" else None, streaming=True)
+    search.evidence = {term: substring("author", term) for term in search.terms if term.field == "word"}
+    assert sorted(search.stream()) == [158, 345]
+    # The index can confirm a match but cannot establish that it has every title.
+    assert search.partial

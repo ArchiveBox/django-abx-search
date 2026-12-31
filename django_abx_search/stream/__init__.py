@@ -28,6 +28,24 @@ class IncompleteSearch(Exception):
     """
 
 
+def search_cache_key(path: str, params: QueryDict, *, prefix: str, scope: dict, exclude=()) -> str:
+    """Share search membership across presentation options within one access scope."""
+    # Sort names only. Repeated values can be order-sensitive even when the
+    # order of unrelated filters makes no difference to the result.
+    filters = sorted((key, values) for key, values in params.lists() if key not in exclude)
+    payload = json.dumps({**scope, "path": path, "params": filters}, sort_keys=True)
+    return prefix + hashlib.sha256(payload.encode()).hexdigest()
+
+
+def sql_page_key(request, url: str, token: str, *, prefix: str) -> str:
+    # A page belongs to one search, user, sort, and submission. Never put
+    # bounded IDs in the membership cache shared by exports or other pages.
+    target = urlsplit(url)
+    scope = sorted(QueryDict(target.query).lists())
+    payload = json.dumps([str(request.user.pk), target.path, scope, token])
+    return prefix + hashlib.sha256(payload.encode()).hexdigest()
+
+
 def search_state(request, key, *, cache_alias="default", generation_header="X-Search-Generation"):
     """Call from a later request to read the matching IDs and the `done` and `partial` flags saved by `search_stream_response`.
 
@@ -305,6 +323,7 @@ def search_stream_response(
 
         def render(phase, cursor, done=False, indexed_match=None):
             try:
+                assert render_fragment is not None
                 return render_fragment(phase, cursor, ids, done=done, indexed_match=indexed_match)
             finally:
                 close_old_connections()
@@ -466,6 +485,7 @@ def search_stream_response(
         # Extra rows are display-only. Their IDs must stay out of the
         # count and cached membership used by bulk actions.
         if extra_results and (extra := await asyncio.to_thread(extra_results)):
+            assert render_fragment is not None
             fragment = await asyncio.to_thread(render_fragment, "rows", "start", external=extra)
             if fragment:
                 yield "rows " + json.dumps({"count": last_sent, "done": True, **fragment}) + "\n"
