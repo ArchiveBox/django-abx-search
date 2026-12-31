@@ -67,6 +67,7 @@ flowchart LR
    from django_abx_search.language import parse, substring
    from django_abx_search.language.search import SQLSearch
 
+
    def search_books(books, query):
        if not query.strip():
            return books
@@ -106,6 +107,7 @@ flowchart LR
 
    ```python
    from django.contrib import admin
+
 
    class InvoiceAdmin(admin.ModelAdmin):
        change_list_template = "django_abx_search/change_list/change_list.html"
@@ -238,6 +240,7 @@ option submits the checked rows or all matching records if the user selected acr
 
 ```python
 from django.contrib.admin.helpers import ActionForm
+
 
 class PageActions(ActionForm):
     action_groups = {"permissions": ("require_login", "allow_public_access")}
