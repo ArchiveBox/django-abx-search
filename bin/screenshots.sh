@@ -92,20 +92,20 @@ xdotool windowsize --sync --usehints "$window" 88 15
 xdotool key ctrl+l
 send 'from django_abx_search.language import parse, leaves, simplify, substring'
 send 'fields = {"title", "author"}'
-send "query = parse('author:\"Jane Austen\" AND title:pride', operators=fields)"
+send "query = parse('author:\"Jane Austen\" AND title:^Pride', operators=fields)"
 send 'query.op'
 send 'author, title = leaves(query)'
 send 'author'
 send 'title'
-wait_for "Term(field='title', value='pride', items=())"
+wait_for "Term(field='title', value='Pride', items=(), lookups=('startswith',))"
 import -window "$window" "$out/query.png"
 xdotool windowsize --sync --usehints "$window" 82 9
 xdotool key ctrl+l
-send 'books = Book.objects.filter(substring(author.field, author.value))'
+send 'books = Book.objects.filter(substring(author.field, author))'
 send 'list(books.order_by("title").values_list("title", flat=True))'
 wait_for "Sense and Sensibility"
 send 'simplify(query, {author: True})'
-send 'matches = books.filter(substring(title.field, title.value))'
+send 'matches = books.filter(substring(title.field, title))'
 send 'matches.values_list("title", "author").get()'
 wait_for "('Pride and Prejudice', 'Jane Austen')"
 import -window "$window" "$out/matches.png"
@@ -113,7 +113,7 @@ xdotool key ctrl+l
 send "query = parse('author:\"Jane Austen\" ~title:pride', operators=fields)"
 send 'author, remove = leaves(query)'
 send 'simplify(query, {author: True}).op'
-send 'kept = books.exclude(substring(remove.field, remove.value))'
+send 'kept = books.exclude(substring(remove.field, remove))'
 send 'list(kept.order_by("title").values_list("title", flat=True))'
 wait_for "['Emma', 'Persuasion', 'Sense and Sensibility']"
 import -window "$window" "$out/exclude.png"
@@ -123,7 +123,7 @@ send 'from django_abx_search.language.search import SQLSearch'
 send 'books = Book.objects.order_by("title")'
 send 'query = parse("author_count__gt:2 author:Wells", operators=fields)'
 send 'def condition(term):'
-send '    return substring("author", term.value)'
+send '    return substring("author", term)'
 xdotool key Return
 send 'search = SQLSearch(books, query, condition, count_field="author")'
 send 'matches = search.sql_queryset()'

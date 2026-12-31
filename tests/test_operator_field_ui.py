@@ -114,6 +114,14 @@ def test_operator_editor_on_phone(live_server):
         field.fill("language:en,f")
         page.get_by_role("option", name="fr", exact=True).tap()
         expect(hidden).to_have_value("language:en,fr ")
+        field.fill('language:^"en"$,^f')
+        page.get_by_role("option", name="fr", exact=True).tap()
+        expect(hidden).to_have_value('language:^"en"$,^fr ')
+        field.press("Tab")
+        expect(badges).to_have_text('language:^"en"$,^fr')
+        field.fill('author:^"Jane"$')
+        page.get_by_role("option", name="Jane Austen", exact=True).tap()
+        expect(hidden).to_have_value('author:^"Jane Austen"$ ')
         browser.close()
 
 

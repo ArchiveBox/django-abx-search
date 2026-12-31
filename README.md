@@ -62,7 +62,7 @@ flowchart LR
 
        def condition(term):
            field = term.field if term.field in fields else "title"
-           return substring(field, term.value)
+           return substring(field, term)
 
        return SQLSearch(books, tree, condition).sql_queryset()
    ```
@@ -333,13 +333,14 @@ prioritize_metadata_matches(
 
 ### `parse`
 
-[`from django_abx_search.language import parse`](django_abx_search/language/__init__.py#L37)
+[`from django_abx_search.language import parse`](django_abx_search/language/__init__.py#L65)
 
 Call from a search view to turn text into a single `Term` or a tree of `Expr` groups. Invalid input raises `ValueError`.
 
 A term has a `field` and `value`. Each group combines its `args` with `and`, `or` or `not`. Supply
 field names in `operators`. Check Django lookup paths separately before using them in a database
-filter.
+filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
+together select `exact`. Pass a term to [`substring()`](#substring) or iterate `term.operands()` for a list.
 
 ```python
 parse(
@@ -350,7 +351,7 @@ parse(
 
 ### `leaves`
 
-[`from django_abx_search.language import leaves`](django_abx_search/language/__init__.py#L169)
+[`from django_abx_search.language import leaves`](django_abx_search/language/__init__.py#L197)
 
 Walk a parsed query when your view needs to resolve each condition separately. The iterator yields
 terms in input order, including excluded terms.
@@ -359,7 +360,7 @@ terms in input order, including excluded terms.
 
 ### `simplify`
 
-[`from django_abx_search.language import simplify`](django_abx_search/language/__init__.py#L182)
+[`from django_abx_search.language import simplify`](django_abx_search/language/__init__.py#L210)
 
 After checking some conditions, pass their terms and boolean results as a mapping. The result is a
 smaller query or a boolean if the answer is already known.
@@ -368,16 +369,17 @@ smaller query or a boolean if the answer is already known.
 
 ### `substring`
 
-[`from django_abx_search.language import substring`](django_abx_search/language/__init__.py#L259)
+[`from django_abx_search.language import substring`](django_abx_search/language/__init__.py#L288)
 
 Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
-condition. Uppercase letters trigger case-sensitive matching unless you set `match_case`.
+condition. Pass a parsed `Term` to honor anchors, or a string for literal text. Unanchored
+text with uppercase letters matches case sensitively unless you set `match_case`.
 
 `substring(field, value, *, match_case=None)`
 
 ### `sql_bounds`
 
-[`from django_abx_search.language import sql_bounds`](django_abx_search/language/__init__.py#L306)
+[`from django_abx_search.language import sql_bounds`](django_abx_search/language/__init__.py#L344)
 
 Use before a slow external search to identify records the database can already confirm or rule out.
 
@@ -389,7 +391,7 @@ records qualify.
 
 ### `external_query`
 
-[`from django_abx_search.language import external_query`](django_abx_search/language/__init__.py#L392)
+[`from django_abx_search.language import external_query`](django_abx_search/language/__init__.py#L430)
 
 Split a user's search into a provider name, a set of sources, and the remaining search text.
 
