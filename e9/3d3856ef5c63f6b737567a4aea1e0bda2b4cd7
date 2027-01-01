@@ -1,0 +1,53 @@
+django_abx_search/change_list/templatetags/admin_change_list.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 15-17
+django_abx_search/stream/__init__.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 107,186-188,505-510
+  s_f7f091a1158b0b::t_307ac4ab96f1f1 63,169,176
+django_abx_search/pagination/paginators.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 304-310
+django_abx_search/__init__.py
+  s_f7f091a1158b0b::t_30740e80571e01 1
+django_abx_search/language/__init__.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 259,392
+  s_f7f091a1158b0b::t_307ac4ab96f1f1 14,52,299-301
+django_abx_search/pagination/prefetch.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 48
+django_abx_search/stream/queryset.py
+  s_f7f091a1158b0b::t_307ac4ab96f1f1 17
+  s_f7f091a1158b0b::t_6793a169d50204 18
+django_abx_search/templatetags/search_field.py
+  s_f7f091a1158b0b::t_30740e80571e01 28,30-39
+django_abx_search/backends/__init__.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 28
+django_abx_search/pagination/db.py
+  s_f7f091a1158b0b::t_2726bcd2b403ee 6,13
+README.md
+  s_f7f091a1158b0b::t_30740e80571e01 129,133-134,138,140-141,143,145-146,282-293,295-303,305-309,312,314,326,328,330,343,345,352-353,355-360,363,365,374,376-377,385,387,409,411,413-416,431,433-439,441-442,453,456-458,460-464,467,480,483-490,492,494,502-505,508-515,520,522,528-541,543-575,577-586,589,591-592,595,604,606,615,617,624,627-633,635-643,645-665,667-676,679,681,686,689-690,692-700,703-706,709,711,723,725,740,745,748,751,753,756,758,760,762-764,766,768,770,772,785-790,795-799,807,810,812,815,818,821,824,826,828,830,847-850,859-862,869-873,877-897,902,913-920,925,935,939,953-954,959-974,979,981,994,1003-1065,1070,1083,1085-1090,1092,1095,1097,1099,1101,1103,1105,1107,1109,1111,1113,1127,1138-1139,1144-1151,1156-1157,1165-1239,1242,1244,1246-1253,1265,1267,1269-1285,1301-1302,1304-1314,1319,1322,1324-1327,1329,1338-1348,1351,1353,1355-1362,1371-1409
+  s_f7f091a1158b0b::t_19cdd1d42a8fc1 131,135,294,304,354,542,576,625-626,634,644,666,691,701-702,1303
+.github/workflows/tests.yml
+  s_36eb0738ffa2cf::t_1191e36d760668 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e93d3856ef5c63f6b737567a4aea1e0bda2b4cd7",
+  "prompts": {},
+  "sessions": {
+    "s_36eb0738ffa2cf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d365-7602-7a30-b31c-eb0db888451a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_f7f091a1158b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cfe8-e04a-7a70-9c00-d88fe4c07914",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
