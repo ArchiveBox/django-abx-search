@@ -311,7 +311,7 @@ The backend receives your environment and timeout in seconds. For a single word,
 `paginate_words=True` and a cancellation event also support providers that implement
 `search_word_pages`.
 
-```python
+```text
 iter_backend_content_ids(
     backend, query, *, environ, timeout, stop_event=None,
     paginate_words=False, progress=None, backend_name=None,
@@ -343,7 +343,7 @@ queryset and returns up to `size` primary keys after skipping `start` visible ma
 Use this before displaying a stream of results from an external index. It checks the IDs against a
 queryset the user may see and yields each visible ID once in provider order.
 
-```python
+```text
 iter_filtered_search_result_ids(
     iterator, queryset, *, normalize=None, batch_size=512,
     flush_max_delay=0.05,
@@ -382,7 +382,7 @@ Pass `ordering` to sort metadata matches first, then use those fields to break t
 This reads up to 501 IDs from each search immediately. For large result sets Django
 uses subqueries and applies the requested ordering without a rank.
 
-```python
+```text
 prioritize_metadata_matches(
     base_queryset, metadata_queryset, fulltext_queryset, *, ordering=None,
 )
@@ -394,7 +394,7 @@ prioritize_metadata_matches(
 
 Select a page of primary keys, preserving a streamed or cached order when supplied.
 
-```python
+```text
 read_page_ids(
     queryset, root, offset, limit, *, streamed=None, sql_search=False,
     ranked_page=None, ranked_count=None, pending=False, row_count=None,
@@ -416,7 +416,7 @@ Call set_page_links() after choosing whether to show a cached count.
 
 Render a table whose columns are ModelAdmin display methods, including batches rendered later.
 
-```python
+```text
 ResultRows(
     admin, names, *, links, url_for_result, preserved_filters='',
     classes=None,
@@ -435,7 +435,7 @@ Use the method descriptions for a read-only list without admin sorting links.
 
 Send only the rows added since the browser's last search cursor.
 
-```python
+```text
 search_rows_response(
     request, response, *, template_name, header_prefix='X-Search-',
     infinite_scroll=False,
@@ -453,7 +453,7 @@ field names in `operators`. Check Django lookup paths separately before using th
 filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
 together select `exact`. Pass a term to [`substring()`](#substring) or iterate `term.operands()` for a list.
 
-```python
+```text
 parse(
     source, *, django=False, operators=(), aliases=None, list_fields=(),
     text_field=None,
@@ -550,7 +550,7 @@ An omitted answer is unknown and cannot satisfy a negation.
 
 ![Finding books by H. G. Wells and streaming their IDs in title order](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/language/sql.png)
 
-```python
+```text
 SQLSearch(
     scope, tree, predicate, *, count_field=None, group=None, stop_event=None,
     streaming=False, progress=None, reader_limit=None,
@@ -662,7 +662,7 @@ Call `stream_sql(condition)` with a Django `Q` filter to read matching primary k
 finds them. The iterator tracks which IDs it has yielded to avoid duplicates. Set the supplied
 `stop_event` to cancel the search.
 
-```python
+```text
 QuerySetSearch(
     scope, *, stop_event=None, streaming=False, progress=None,
     reader_limit=None,
@@ -693,7 +693,7 @@ Call from a later request to read the matching IDs and the `done` and `partial` 
 Use the same cache key. The request header selects a specific run, otherwise the latest run is used.
 Missing or expired results return `None`. Check the user’s access again before acting on the IDs.
 
-```python
+```text
 search_state(
     request, key, *, cache_alias='default',
     generation_header='X-Search-Generation',
@@ -710,7 +710,7 @@ The worker calls `iter_external_results(stop_event=...)`. Your `render_fragment`
 batches as `external` and returns HTML for the browser. These records stay out of the cached
 selection.
 
-```python
+```text
 external_search_stream_response(
     iter_external_results, *, render_fragment, progress=None,
     thread_name='search', header_prefix='X-Search-', generation=None,
@@ -733,7 +733,7 @@ Return [`search_stream_response`](https://github.com/ArchiveBox/django-abx-searc
   `search_state(request, key)` returns matching IDs and completion flags for 60 seconds after each update.
   Check current access and completion before acting on all matches.
 
-```python
+```text
 search_stream_response(
     iter_search_result_ids, *, cache_key, render_fragment=None, progress=None,
     page_size=100, requested_sort=False, using='default',
@@ -760,7 +760,7 @@ as it examines records. The stream reads these values and reports changes to the
 
 Stream provider IDs or a SQL page with one lookahead row. An explicit sort takes precedence over ranking.
 
-```python
+```text
 iter_search_matches(
     stop_event, *, page_size, page_query=None, ranked_query=None,
     requested_sort=False, fragments=False, search=None, result_ids=None,
