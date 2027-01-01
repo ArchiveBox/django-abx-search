@@ -292,17 +292,26 @@ switches between the current page and every record matching the filters. Django 
 
 [`from django_abx_search.backends import get_backend`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L50)
 
+```text
+def get_backend(backends, config): ...
+```
+
 Call once per search to select a provider from the mapping of names to backends.
 
 The enabled provider named by `SEARCH_BACKEND_ENGINE` takes priority, followed by registration
 order. Scans are excluded when an indexed provider is enabled or the configured provider is missing.
 Returns `None` if no provider qualifies.
 
-`get_backend(backends, config)`
-
 ### `iter_backend_content_ids`
 
 [`from django_abx_search.backends import iter_backend_content_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L62)
+
+```text
+def iter_backend_content_ids(
+    backend, query, *, environ, timeout, stop_event=None, paginate_words=False,
+    progress=None, backend_name=None,
+): ...
+```
 
 Pass the selected backend and search text to get an iterator of matching record IDs. A provider that
 cannot run this query returns no iterator (`None`).
@@ -311,48 +320,48 @@ The backend receives your environment and timeout in seconds. For a single word,
 `paginate_words=True` and a cancellation event also support providers that implement
 `search_word_pages`.
 
-```text
-iter_backend_content_ids(
-    backend, query, *, environ, timeout, stop_event=None,
-    paginate_words=False, progress=None, backend_name=None,
-)
-```
-
 ### `iter_query_search_ids`
 
 [`from django_abx_search.backends import iter_query_search_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L115)
 
+```text
+def iter_query_search_ids(ids, *, max_results=None): ...
+```
+
 Wrap a provider’s result iterator to keep only distinct IDs in discovery order. The wrapper closes the
 source when exhausted, closed or stopped at `max_results`.
-
-`iter_query_search_ids(ids, *, max_results=None)`
 
 ### `ranked_page_ids`
 
 [`from django_abx_search.backends import ranked_page_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L165)
 
+```text
+def ranked_page_ids(scope, ids, *, start, size, normalize=None): ...
+```
+
 Use this in a list view to display ranked search results. It checks IDs against the user’s `scope`
 queryset and returns up to `size` primary keys after skipping `start` visible matches.
-
-`ranked_page_ids(scope, ids, *, start, size, normalize=None)`
 
 ### `iter_filtered_search_result_ids`
 
 [`from django_abx_search.backends import iter_filtered_search_result_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L185)
 
+```text
+def iter_filtered_search_result_ids(
+    iterator, queryset, *, normalize=None, batch_size=512, flush_max_delay=0.05,
+): ...
+```
+
 Use this before displaying a stream of results from an external index. It checks the IDs against a
 queryset the user may see and yields each visible ID once in provider order.
-
-```text
-iter_filtered_search_result_ids(
-    iterator, queryset, *, normalize=None, batch_size=512,
-    flush_max_delay=0.05,
-)
-```
 
 ### `filter_search_ids`
 
 [`from django_abx_search.backends import filter_search_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L252)
+
+```text
+def filter_search_ids(scope, ids, *, ranked=False): ...
+```
 
 An index can include records outside the current user’s collection. Apply its IDs to the queryset the user
 may see, keeping the engine’s ranking.
@@ -370,11 +379,17 @@ matches = filter_search_ids(books, ids, ranked=True).order_by("search_rank")
 - [`prioritize_metadata_matches`](#prioritize_metadata_matches) combines metadata and full-text matches. With up to 500 IDs per search, it
   can put title and author matches first.
 
-`filter_search_ids(scope, ids, *, ranked=False)`
-
 ### `prioritize_metadata_matches`
 
 [`from django_abx_search.backends import prioritize_metadata_matches`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/backends/__init__.py#L283)
+
+```text
+def prioritize_metadata_matches(
+    base_queryset: QuerySet, metadata_queryset: QuerySet,
+    fulltext_queryset: QuerySet, *,
+    ordering: list[str] | tuple[str, ...] | None = None,
+) -> QuerySet: ...
+```
 
 Combine matches from metadata and full-text search within one queryset.
 
@@ -382,28 +397,37 @@ Pass `ordering` to sort metadata matches first, then use those fields to break t
 This reads up to 501 IDs from each search immediately. For large result sets Django
 uses subqueries and applies the requested ordering without a rank.
 
-```text
-prioritize_metadata_matches(
-    base_queryset, metadata_queryset, fulltext_queryset, *, ordering=None,
-)
-```
-
 ### `read_page_ids`
 
 [`from django_abx_search.change_list.pagination import read_page_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/pagination.py#L11)
 
-Select a page of primary keys, preserving a streamed or cached order when supplied.
-
 ```text
-read_page_ids(
-    queryset, root, offset, limit, *, streamed=None, sql_search=False,
-    ranked_page=None, ranked_count=None, pending=False, row_count=None,
-)
+def read_page_ids(
+    queryset: QuerySet, root: QuerySet, offset: int, limit: int, *,
+    streamed: Sequence | None = None, sql_search: bool = False,
+    ranked_page: Callable[[int, int], Sequence | None] | None = None,
+    ranked_count: int | None = None, pending: bool = False,
+    row_count: Callable[[], int] | None = None,
+) -> Sequence: ...
 ```
+
+Select a page of primary keys, preserving a streamed or cached order when supplied.
 
 ### `PagedChangeList`
 
 [`from django_abx_search.change_list.pagination import PagedChangeList`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/pagination.py#L46)
+
+```text
+class PagedChangeList(ChangeList):
+    def load_page(
+        self, request: HttpRequest, *,
+        read_page: Callable[[int, int], Sequence] | None = None,
+        cached_ids: Sequence | None = None, scope: QuerySet | None = None,
+        preview: bool = False, pending: bool = False, confirmed: int | None = None,
+        external: Callable[[], Sequence[dict]] | None = None,
+    ) -> Sequence: ...
+    def set_page_links(self, *, has_next: bool, numbered: bool = True) -> None: ...
+```
 
 Use load_page() in get_results() with AcceleratedPaginator and show_full_result_count=False.
 
@@ -414,37 +438,46 @@ Call set_page_links() after choosing whether to show a cached count.
 
 [`from django_abx_search.change_list.results import ResultRows`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L17)
 
-Render a table whose columns are ModelAdmin display methods, including batches rendered later.
-
 ```text
-ResultRows(
-    admin, names, *, links, url_for_result, preserved_filters='',
-    classes=None,
-)
+class ResultRows(Generic[T]):
+    def __init__(
+        self, admin: ModelAdmin, names: Sequence[str], *,
+        links: Container[str] | None, url_for_result: Callable[[T], str],
+        preserved_filters: str = '', classes: Mapping[str, str] | None = None,
+    ): ...
+    def headers(self) -> list[dict]: ...
+    def render(self, objects: Iterable[T]) -> list[ResultList]: ...
 ```
+
+Render a table whose columns are ModelAdmin display methods, including batches rendered later.
 
 #### `ResultRows.headers`
 
 Use the method descriptions for a read-only list without admin sorting links.
 
-`headers() -> list[dict]`
-
 ### `search_rows_response`
 
 [`from django_abx_search.change_list.results import search_rows_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L84)
 
-Send only the rows added since the browser's last search cursor.
-
 ```text
-search_rows_response(
-    request, response, *, template_name, header_prefix='X-Search-',
-    infinite_scroll=False,
-)
+def search_rows_response(
+    request: HttpRequest, response: HttpResponse, *, template_name: str,
+    header_prefix: str = 'X-Search-', infinite_scroll: bool = False,
+) -> HttpResponse: ...
 ```
+
+Send only the rows added since the browser's last search cursor.
 
 ### `parse`
 
 [`from django_abx_search.language import parse`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L66)
+
+```text
+def parse(
+    source, *, django=False, operators=(), aliases=None, list_fields=(),
+    text_field=None,
+): ...
+```
 
 Call from a search view to turn text into a single `Term` or a tree of `Expr` groups. Invalid input raises `ValueError`.
 
@@ -453,44 +486,47 @@ field names in `operators`. Check Django lookup paths separately before using th
 filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
 together select `exact`. Pass a term to [`substring()`](#substring) or iterate `term.operands()` for a list.
 
-```text
-parse(
-    source, *, django=False, operators=(), aliases=None, list_fields=(),
-    text_field=None,
-)
-```
-
 ### `leaves`
 
 [`from django_abx_search.language import leaves`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L198)
 
+```text
+def leaves(node): ...
+```
+
 Walk a parsed query when your view needs to resolve each condition separately. The iterator yields
 terms in input order, including excluded terms.
-
-`leaves(node)`
 
 ### `simplify`
 
 [`from django_abx_search.language import simplify`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L211)
 
+```text
+def simplify(node, values): ...
+```
+
 After checking some conditions, pass their terms and boolean results as a mapping. The result is a
 smaller query or a boolean if the answer is already known.
-
-`simplify(node, values)`
 
 ### `substring`
 
 [`from django_abx_search.language import substring`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L363)
 
+```text
+def substring(field, value, *, match_case=None): ...
+```
+
 Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
 condition. Pass a parsed `Term` to honor anchors, or a string for literal text. Unanchored
 text with uppercase letters matches case sensitively unless you set `match_case`.
 
-`substring(field, value, *, match_case=None)`
-
 ### `sql_bounds`
 
 [`from django_abx_search.language import sql_bounds`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L427)
+
+```text
+def sql_bounds(node, sql, text=None, *, db=None, max_cost=None, cost=None, group=None): ...
+```
 
 Use before a slow external search to identify records the database can already confirm or rule out.
 
@@ -498,11 +534,13 @@ Map terms to Django `Q` conditions in `sql`. Omit terms still waiting for result
 describes certain matches and possible matches. Either filter may be a boolean when all or no
 records qualify.
 
-`sql_bounds(node, sql, text=None, *, db=None, max_cost=None, cost=None, group=None)`
-
 ### `external_query`
 
 [`from django_abx_search.language import external_query`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L513)
+
+```text
+def external_query(query, providers): ...
+```
 
 Split a user's search into a provider name, a set of sources, and the remaining search text.
 
@@ -511,11 +549,34 @@ Pass a mapping of provider names to field names. For `{"library": "branch"}`, th
 A query without a selector keeps its original text. Ambiguous selections raise `ValueError`
 before any provider is contacted.
 
-`external_query(query, providers)`
-
 ### `ProviderSearch`
 
 [`from django_abx_search.language.execution import ProviderSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/execution.py#L37)
+
+```text
+class ProviderSearch(SQLSearch, ABC):
+    @abstractmethod
+    @cached_property
+    def backend(self) -> Any: ...
+    @abstractmethod
+    def provider(self, backend, terms, rows): ...
+    @cached_property
+    def env(self): ...
+    def normalize(self, value): ...
+    @cached_property
+    def index(self): ...
+    def content_ids(self, word, timeout): ...
+    def ranked_metadata(self, terms, certain, scope): ...
+    def queryset(self): ...
+    def sqlite_scope_records(
+        self, lookup, scope, term, environment, *, slots, backend, limit,
+    ): ...
+    def ranked_hits(self, scope, records, *, candidates=None, limit): ...
+    def stream(self): ...
+    def indexed_hits(self, stack, qs, flags, words, confirmed, ready_event): ...
+    def word_postings(self, qs, flags, word, limit, confirmed): ...
+    def page(self, page, flags, *, index_only=False, offset=None): ...
+```
 
 Combine database filters and full-text results within the original queryset.
 
@@ -533,11 +594,29 @@ The selected search backend, or None when no index or scanner is enabled.
 Yield (key, answers, scores) for candidates, with answers and scores keyed by term.
 An omitted answer is unknown and cannot satisfy a negation.
 
-`provider(backend, terms, rows)`
-
 ### `SQLSearch`
 
 [`from django_abx_search.language.search import SQLSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/search.py#L18)
+
+```text
+class SQLSearch(QuerySetSearch):
+    def __init__(
+        self, scope, tree, predicate, *, count_field=None, group=None,
+        stop_event=None, streaming=False, progress=None, reader_limit=None,
+    ): ...
+    @staticmethod
+    def key(pk, /): ...
+    @cached_property
+    def indexed_bounds(self): ...
+    @cached_property
+    def complete_sql_predicate(self): ...
+    @cached_property
+    def sql_priorities(self): ...
+    def sql_queryset(self, *, ranked=False, settled=False): ...
+    def stream_queryset(self, matches): ...
+    def sql_operands(self): ...
+    def confirm_postings(self, ids, word=None): ...
+```
 
 [`SQLSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/search.py) combines the parsed query with a function for turning each condition into a Django `Q` filter.
 
@@ -550,13 +629,6 @@ An omitted answer is unknown and cannot satisfy a negation.
 
 ![Finding books by H. G. Wells and streaming their IDs in title order](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/language/sql.png)
 
-```text
-SQLSearch(
-    scope, tree, predicate, *, count_field=None, group=None, stop_event=None,
-    streaming=False, progress=None, reader_limit=None,
-)
-```
-
 #### `SQLSearch.sql_queryset`
 
 Return a lazy queryset for the whole expression, or `None` if some terms still need external results.
@@ -565,15 +637,11 @@ Set `ranked=True` to let a subclass’s `ranked_fields` and `priority_orderings`
 indexed matches. For a ranked search that needs a preview, the first call returns `None`.
 Use `settled=True` for the ordered queryset when serving later pages.
 
-`sql_queryset(*, ranked=False, settled=False)`
-
 #### `SQLSearch.stream_queryset`
 
 Pass the queryset from [`sql_queryset()`](#sqlsearchsql_queryset) to read primary keys as the database finds them.
 Explicit ordering takes precedence over early index matches. Set the search’s `stop_event`
 to cancel further reads.
-
-`stream_queryset(matches)`
 
 #### `SQLSearch.confirm_postings`
 
@@ -581,11 +649,14 @@ Pass a page of primary keys from a search index and the `Term` they match as `wo
 This records the term for each eligible ID and yields IDs that satisfy the full expression
 within the original queryset. Later pages can confirm additional terms for the same ID.
 
-`confirm_postings(ids, word=None)`
-
 ### `PagedQuerySet`
 
 [`from django_abx_search.pagination.models import PagedQuerySet`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/models.py#L7)
+
+```text
+class PagedQuerySet(models.QuerySet):
+    def paged_iterator(self, chunk_size: int = 500): ...
+```
 
 Use `objects = PagedQuerySet.as_manager()` on a model when a batch job needs to read and update many records.
 
@@ -597,13 +668,22 @@ the last row. Your job decides which records to update.
 
 [`from django_abx_search.pagination.paginators import queryset_page_count`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/paginators.py#L57)
 
-Call from a list view when displaying a total is optional. Return the matching row count or `None` if the query times out.
+```text
+def queryset_page_count(queryset, *, milliseconds=200): ...
+```
 
-`queryset_page_count(queryset, *, milliseconds=200)`
+Call from a list view when displaying a total is optional. Return the matching row count or `None` if the query times out.
 
 ### `AcceleratedPaginator`
 
 [`from django_abx_search.pagination.paginators import AcceleratedPaginator`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/paginators.py#L69)
+
+```text
+class AcceleratedPaginator(Paginator):
+    @cached_property
+    def count(self) -> int: ...
+    def page_links(self, page_num, page_url): ...
+```
 
 Create one paginator per list request with an ordered queryset and a page size.
 
@@ -615,46 +695,82 @@ total on first use.
 
 [`from django_abx_search.pagination.paginators import hydrate_page`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/paginators.py#L115)
 
-Load visible records in the order selected by the index or result stream.
+```text
+def hydrate_page(
+    queryset: QuerySet, ids: Sequence, *, candidate_row: bool = False,
+) -> list: ...
+```
 
-`hydrate_page(queryset, ids, *, candidate_row=False)`
+Load visible records in the order selected by the index or result stream.
 
 ### `indexed_scope_page`
 
 [`from django_abx_search.pagination.paginators import indexed_scope_page`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/paginators.py#L180)
+
+```text
+def indexed_scope_page(
+    queryset: QuerySet, root: QuerySet, offset: int, limit: int, *,
+    row_count: Callable[[], int] | None = None,
+) -> list | None: ...
+```
 
 Read ordered primary keys through SQLite indexes, or return None to use ordinary paging.
 
 Pass flat primary-key querysets for the filtered scope and its base. A lazy row count
 enables bounded probes for indexed filters. Omit it for an already ranked search.
 
-`indexed_scope_page(queryset, root, offset, limit, *, row_count=None)`
-
 ### `queryset_page`
 
 [`from django_abx_search.pagination.paginators import queryset_page`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/paginators.py#L269)
+
+```text
+def queryset_page(queryset, *, base_queryset, start, size, count=None): ...
+```
 
 Fetch a page of filtered results when you need to offer a Next link without counting every match.
 
 Pass the filtered queryset and its base queryset with the same output fields. Use a zero-based
 `start` and ask for one more than the page size. An extra row means another page exists.
 
-`queryset_page(queryset, *, base_queryset, start, size, count=None)`
-
 ### `iter_ranked_ids`
 
 [`from django_abx_search.pagination.prefetch import iter_ranked_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/prefetch.py#L317)
+
+```text
+def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False): ...
+```
 
 Use this when some matches should appear before others, such as exact titles before partial titles.
 
 Pass `waves` as a list of queryset and filter pairs in priority order. The iterator yields primary
 keys once, sorting each group by `ordering` and stopping at `limit` if supplied.
 
-`iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False)`
-
 ### `QuerySetSearch`
 
 [`from django_abx_search.pagination.search import QuerySetSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/search.py#L17)
+
+```text
+class QuerySetSearch:
+    def __init__(
+        self, scope, *, stop_event=None, streaming=False, progress=None,
+        reader_limit=None,
+    ): ...
+    def phase(self, name, provider='', **timing): ...
+    def sql_rows(self, rows, *, activity='sql'): ...
+    def active(self): ...
+    @cached_property
+    def index_probe_scope(self): ...
+    def witnesses(self, predicate, *, indexed=False): ...
+    def indexed_waves(self, predicate): ...
+    def indexed_witnesses(self, predicate): ...
+    def stream_sql(self, predicate, *, scope=None): ...
+    def ranked_rows(self, scope, certain, tiers): ...
+    def candidate_rows(self, ids, certain, possible): ...
+    def candidate_pages(self, qs): ...
+    def candidate_scope(self, necessary): ...
+    def prefetch_matches(self, stack, ready, certain, *, possible, cheap, candidate_scope): ...
+    def sql_pages(self, readers, *, ready=None, started=None): ...
+```
 
 Create one search per request with the queryset the user may see.
 
@@ -662,16 +778,13 @@ Call `stream_sql(condition)` with a Django `Q` filter to read matching primary k
 finds them. The iterator tracks which IDs it has yielded to avoid duplicates. Set the supplied
 `stop_event` to cancel the search.
 
-```text
-QuerySetSearch(
-    scope, *, stop_event=None, streaming=False, progress=None,
-    reader_limit=None,
-)
-```
-
 ### `IncompleteSearch`
 
 [`from django_abx_search.stream import IncompleteSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L25)
+
+```text
+class IncompleteSearch(Exception): ...
+```
 
 Raise this from your result iterator when it stops before checking all records. The stream marks the
 cached IDs as partial so later requests can avoid treating them as a complete selection.
@@ -680,29 +793,41 @@ cached IDs as partial so later requests can avoid treating them as a complete se
 
 [`from django_abx_search.stream import search_cache_key`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L31)
 
-Share search membership across presentation options within one access scope.
+```text
+def search_cache_key(
+    path: str, params: QueryDict, *, prefix: str, scope: dict, exclude=(),
+) -> str: ...
+```
 
-`search_cache_key(path, params, *, prefix, scope, exclude=())`
+Share search membership across presentation options within one access scope.
 
 ### `search_state`
 
 [`from django_abx_search.stream import search_state`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L49)
+
+```text
+def search_state(
+    request, key, *, cache_alias='default',
+    generation_header='X-Search-Generation',
+): ...
+```
 
 Call from a later request to read the matching IDs and the `done` and `partial` flags saved by [`search_stream_response`](#search_stream_response).
 
 Use the same cache key. The request header selects a specific run, otherwise the latest run is used.
 Missing or expired results return `None`. Check the user’s access again before acting on the IDs.
 
-```text
-search_state(
-    request, key, *, cache_alias='default',
-    generation_header='X-Search-Generation',
-)
-```
-
 ### `external_search_stream_response`
 
 [`from django_abx_search.stream import external_search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L237)
+
+```text
+def external_search_stream_response(
+    iter_external_results, *, render_fragment, progress=None,
+    thread_name='search', header_prefix='X-Search-', generation=None,
+    error_message='Could not load search results',
+): ...
+```
 
 Return this response from a Django view to show results that come from an external service and have no local IDs.
 
@@ -710,17 +835,20 @@ The worker calls `iter_external_results(stop_event=...)`. Your `render_fragment`
 batches as `external` and returns HTML for the browser. These records stay out of the cached
 selection.
 
-```text
-external_search_stream_response(
-    iter_external_results, *, render_fragment, progress=None,
-    thread_name='search', header_prefix='X-Search-', generation=None,
-    error_message='Could not load search results',
-)
-```
-
 ### `search_stream_response`
 
 [`from django_abx_search.stream import search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L285)
+
+```text
+def search_stream_response(
+    iter_search_result_ids, *, cache_key, render_fragment=None,
+    progress: SearchProgress | None = None, page_size=100, requested_sort=False,
+    using='default', cache_alias='default', thread_name='search',
+    header_prefix='X-Search-', generation=None, page_token=None,
+    preview_only=False, batch_progress=None, trace=None, on_close=None,
+    extra_results=None,
+): ...
+```
 
 Return [`search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py) from a Django view served over ASGI. Pass an iterator that yields matching IDs and checks the cancellation event when the browser disconnects.
 
@@ -733,37 +861,42 @@ Return [`search_stream_response`](https://github.com/ArchiveBox/django-abx-searc
   `search_state(request, key)` returns matching IDs and completion flags for 60 seconds after each update.
   Check current access and completion before acting on all matches.
 
-```text
-search_stream_response(
-    iter_search_result_ids, *, cache_key, render_fragment=None, progress=None,
-    page_size=100, requested_sort=False, using='default',
-    cache_alias='default', thread_name='search', header_prefix='X-Search-',
-    generation=None, page_token=None, preview_only=False, batch_progress=None,
-    trace=None, on_close=None, extra_results=None,
-)
-```
-
 ### `SearchProgress`
 
 [`from django_abx_search.stream.progress import SearchProgress`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/progress.py#L7)
+
+```text
+class SearchProgress:
+    def __init__(self): ...
+    @contextmanager
+    def phase(self, name, provider='', *, timeout=None, idle_since=None, started=None): ...
+    def reading(
+        self, iterable, name, provider='', *, timeout=None, per_read=False,
+        idle_since=None,
+    ): ...
+    def sql(self, execute, sql, params, many, context): ...
+    def sample(self): ...
+```
 
 Create one instance per search and pass it to [`search_stream_response`](#search_stream_response) to show what the search is doing.
 
 Your worker can name a step with `with progress.phase("matching"):` and update `checked` and `total`
 as it examines records. The stream reads these values and reports changes to the browser.
 
-`SearchProgress()`
-
 ### `iter_search_matches`
 
 [`from django_abx_search.stream.queryset import iter_search_matches`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/queryset.py#L20)
 
-Stream provider IDs or a SQL page with one lookahead row. An explicit sort takes precedence over ranking.
-
 ```text
-iter_search_matches(
-    stop_event, *, page_size, page_query=None, ranked_query=None,
-    requested_sort=False, fragments=False, search=None, result_ids=None,
-    ranked_ids=None, normalize=None, progress=None,
-)
+def iter_search_matches(
+    stop_event: Event, *, page_size: int, page_query: QuerySet | None = None,
+    ranked_query: QuerySet | None = None, requested_sort: bool = False,
+    fragments: bool = False, search: ProviderSearch | None = None,
+    result_ids: Callable[[], Iterator] | None = None,
+    ranked_ids: RankedIds | None = None,
+    normalize: Callable[[Any], Any] | None = None,
+    progress: SearchProgress | None = None,
+) -> Iterator: ...
 ```
+
+Stream provider IDs or a SQL page with one lookahead row. An explicit sort takes precedence over ranking.
