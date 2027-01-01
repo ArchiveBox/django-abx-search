@@ -1,0 +1,19 @@
+django_abx_search/templates/django_abx_search/field.html
+  s_f13c6d464f5444::t_9646a5dcdfa259 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c8236d5c860d044785b623548f8d5fbaa4a2f8c1",
+  "prompts": {},
+  "sessions": {
+    "s_f13c6d464f5444": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c94a-4ff3-7b52-beb6-3d3092a3cbb5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
