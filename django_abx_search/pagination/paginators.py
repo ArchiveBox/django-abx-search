@@ -301,12 +301,13 @@ def has_correlated_lookup(expression):
 
 
 def iter_queryset_page(queryset, *, base_queryset, start, size, count=None, chunk_size=128):
-    # Yield one page of matches incrementally. Provide an exact `count` if you already have one to help choose how to read the page.
-    # SQLite can sort the whole result before LIMIT. Probe the order index first
-    # for dense results and leave the original queryset available for exports.
-    # If an indexed exact count is already available, a small filtered scope
-    # needs no speculative scan of unrelated rows. This is bounded by the same
-    # maximum 1,000 * 8 candidates as the order-index probe below.
+    """Yield one page of matches incrementally. Provide an exact `count` if you already have one to help choose how to read the page.
+    SQLite can sort the whole result before LIMIT. Probe the order index first
+    for dense results and leave the original queryset available for exports.
+    If an indexed exact count is already available, a small filtered scope
+    needs no speculative scan of unrelated rows. This is bounded by the same
+    maximum 1,000 * 8 candidates as the order-index probe below.
+    """
     if queryset._result_cache is not None:
         yield from queryset[start : start + size]
         return

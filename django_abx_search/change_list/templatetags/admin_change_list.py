@@ -12,8 +12,9 @@ register.inclusion_tag("django_abx_search/change_list/actions.html", takes_conte
 
 @register.filter
 def compact_count(value: int | str | None) -> str:
-    # Shorten a record count for a narrow button. In a template, `{{ count|compact_count }}` shows `1250` as `1.3k`.
-    # The menu and accessible label keep the full count.
+    """Shorten a record count for a narrow button. In a template, `{{ count|compact_count }}` shows `1250` as `1.3k`.
+    The menu and accessible label keep the full count.
+    """
     count = int(value or 0)
     if count < 1000:
         return str(count)

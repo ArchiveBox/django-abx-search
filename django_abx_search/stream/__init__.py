@@ -60,7 +60,7 @@ def search_state(request, key, *, cache_alias="default", generation_header="X-Se
 
 
 class SearchResultCache:
-    # Keep each search generation separate so a superseded worker cannot replace a newer one.
+    """Publish matching IDs and counts for a single search generation. A superseded worker cannot replace the newer results."""
 
     def __init__(self, cache_key, generation, *, cache_alias="default"):
         self.cache = caches[cache_alias]
@@ -104,7 +104,7 @@ def search_fragment_due(
 
 @contextmanager
 def search_worker(produce, *, using: str | None = "default", progress=None, thread_name="search", stream_max_delay=0.05):
-    # Run produce(stop_event, emit) while the HTTP response consumes bounded batches.
+    """Run produce(stop_event, emit) while the HTTP response consumes bounded batches."""
     queue = Queue(maxsize=256)
     stop_event = threading.Event()
 
@@ -166,14 +166,14 @@ def search_worker(produce, *, using: str | None = "default", progress=None, thre
 
 @dataclass(frozen=True)
 class SearchPreview:
-    # Yield a record’s primary key in a `SearchPreview` to display it in the browser while its final position is still unknown.
+    """Yield a primary key while its final position is still unknown so the browser can show an early match."""
 
     pk: object
 
 
 @dataclass(frozen=True)
 class SearchCount:
-    # Yield the exact number of matching records in a `SearchCount` when the search returns IDs for just one page.
+    """Yield the exact total when the result iterator returns IDs for only one page."""
 
     total: int
 
@@ -183,8 +183,9 @@ def render_search_fragment(
 ):
     # Render an allowed Django list view with the search request and return its HTML and search headers.
 
-    # Use `allowed_paths` to restrict which local views can run. An unlisted path or a response without a
-    # renderable page returns `None`.
+    """Use `allowed_paths` to restrict which local views can run. An unlisted path or a response without a
+    renderable page returns `None`.
+    """
     target = urlsplit(url)
     # The browser supplies the target URL. Only dispatch to the host's list views.
     if target.path not in allowed_paths:
@@ -501,11 +502,12 @@ def search_stream_response(
 def search_row_cursor(rows, previous):
     # Return the number of leading rows the browser can keep and a new cursor based on the ordered primary keys.
 
-    # Pass the last cursor as `previous`, or an empty string for a new page. A changed row order can
-    # require replacing all the rows.
-    # Validate against current, permission-filtered rows. A new sort, removed
-    # permission or changed prefix gets an authoritative replacement page.
-    # A long-running disk scan can resume even after a server cache expires.
+    """Pass the last cursor as `previous`, or an empty string for a new page. A changed row order can
+    require replacing all the rows.
+    Validate against current, permission-filtered rows. A new sort, removed
+    permission or changed prefix gets an authoritative replacement page.
+    A long-running disk scan can resume even after a server cache expires.
+    """
     digest = hashlib.sha256()
     retained = 0
     length = 0

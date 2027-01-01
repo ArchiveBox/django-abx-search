@@ -3,14 +3,14 @@ from contextlib import contextmanager
 
 
 def preview_timed_out(error):
-    # Check whether a database error came from an interrupted SQLite statement or a cancelled PostgreSQL query.
+    """Check whether a database error came from an interrupted SQLite statement or a cancelled PostgreSQL query."""
     cause = error.__cause__
     return getattr(cause, "sqlite_errorcode", None) == 9 or getattr(cause, "sqlstate", None) == "57014"
 
 
 @contextmanager
 def preview_query_budget(using, milliseconds=200):
-    # Use a `with` block to limit how long a preview query may run on the database alias `using`.
+    """Use a `with` block to limit how long a preview query may run on the database alias `using`."""
     from django.db import connections, transaction
 
     connection = connections[using]

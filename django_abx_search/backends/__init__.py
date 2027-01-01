@@ -14,7 +14,6 @@ MAX_SEARCH_RANK_IDS = 500
 INDEX_READERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search-index")
 
 
-# api: ignore
 def normalize_uuid(value) -> str | None:
     """Return a compact UUID string from a search provider result."""
     if isinstance(value, UUID):
@@ -26,7 +25,7 @@ def normalize_uuid(value) -> str | None:
 
 
 def normalize_search_backend_name(backend_name: str | None) -> str:
-    # Return a lowercase backend name with spaces trimmed and hyphens replaced by underscores. `None` becomes an empty string.
+    """Return a lowercase backend name with spaces trimmed and hyphens replaced by underscores. `None` becomes an empty string."""
     return (backend_name or "").strip().lower().replace("-", "_")
 
 

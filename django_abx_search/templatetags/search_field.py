@@ -25,11 +25,18 @@ def search_field(
     lookups=None,
     examples=(),
 ):
-    # Render a search box with editable filters using the `{% search_field %}` template tag.
+    """Render a search box with editable filters using the `{% search_field %}` template tag.
 
-    # Django supplies `context`. Each entry in `operators` names a field with `key` and can suggest values
-    # with `choices`. For live suggestions, pass a URL in `suggestions`. The form submits plain text under
-    # `name`.
+    - **[Search field](django_abx_search/templatetags/search_field.py)** · `name` sets the query parameter (default `q`). `scope_label` displays the current folder or collection next to the editable text.
+    - **Suggestions** · Add `choices` to a field for a fixed list. For live suggestions, set `suggestions` to a
+      view URL. The browser sends `operator` and `prefix`. Return JSON with a `values` list the current user can
+      see.
+    - **Aliases** · Add `"aliases": ["by"]` to the author field and pass `aliases={"by": "author"}` to `parse`.
+    - `list_fields` offers suggestions for each value in a list such as `language:en,fr`.
+    - `lookups` and `examples` help users discover Django comparisons such as `title__icontains:world`. [View and suggestion endpoint](tests/urls.py) · [Search template](tests/templates/books.html)
+
+    ![Autocomplete offers three matching titles as the reader types title:Adve on a phone](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/input/titles.png)
+    """
     # The caller knows which fields and values are visible to this user.
     # Keep that same scope when rendering inline choices and fetching completions.
     return {

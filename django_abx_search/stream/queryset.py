@@ -14,6 +14,8 @@ from . import IncompleteSearch, SearchCount, SearchPreview, SearchProgress
 
 
 class RankedIds(Protocol):
+    """Yield primary keys in rank order up to `limit`. Stop reading when the consumer sets `stop_event`."""
+
     def __call__(self, *, limit: int, stop_event: Event) -> Iterator: ...
 
 

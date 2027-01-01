@@ -11,9 +11,7 @@ from django.db.models.lookups import EndsWith, Exact, GreaterThan, IRegex, Start
 
 @dataclass(frozen=True)
 class Term:
-    # One search condition. `field` is a field name, `word` for plain text or `literal` for a quoted phrase.
-
-    # For list fields, `items` preserves the values when a quoted item contains a comma.
+    """One parsed condition. The field is an operator name, `word` for plain text or `literal` for a quoted phrase. For list fields, `items` preserves commas inside quoted values."""
 
     field: str
     value: str
@@ -51,7 +49,7 @@ class Term:
 
 @dataclass(frozen=True)
 class Expr:
-    # A group of search conditions. `op` is `and`, `or` or `not`, and `args` contains terms or nested expressions.
+    """A group returned by `parse()`. The operator is `and`, `or` or `not` and the arguments are terms or nested expressions."""
 
     op: str
     args: tuple
@@ -258,7 +256,7 @@ def has_uppercase(value):
 
 @lru_cache(maxsize=128)
 def literal_pattern(value):
-    # Compile a regular expression that matches the text literally. Uppercase letters make the match case-sensitive.
+    """Compile a regular expression that matches the text literally. Uppercase letters make the match case-sensitive."""
     term = value if isinstance(value, Term) else Term("literal", value)
     return re.compile(term.literal(), 0 if term.lookup or has_uppercase(term.value) else re.IGNORECASE)
 
@@ -297,9 +295,10 @@ def json_substring_guard(column, params, needles, *, match_case, keys_only=False
     return f"({' OR '.join(clauses)})", tuple(values)
 
 
-# api: ignore
 class ConfigContains(Func):
-    """Django can address a known JSON path; here we need every scalar value."""
+    """Match a literal or parsed `Term` against scalar values throughout a JSON field. For example,
+    `Q(ConfigContains("config", term))` searches nested values without requiring a fixed JSON path.
+    """
 
     arity = 2
     # Recursive scalar traversal cannot use an ordinary fixed-path lookup.
@@ -390,7 +389,7 @@ def substring(field, value, *, match_case=None):
 
 
 def positive_terms(node, negated=False):
-    # Yield terms that the search includes, skipping excluded terms. Use these to highlight matching text.
+    """Yield terms that the search includes, skipping excluded terms. Use these to highlight matching text."""
     if isinstance(node, bool):
         return
     if isinstance(node, Term):

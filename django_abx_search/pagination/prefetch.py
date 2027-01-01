@@ -45,7 +45,7 @@ class CandidateRowPredicate(Func):
 
 @contextmanager
 def prefetch_sql(rows, stop_event, ready, *, scope=None, concurrency=None, reader_limit=None):
-    # Read SQL on its owning thread with bounded buffering and cancellation.
+    """Read SQL on its owning thread with bounded buffering and cancellation."""
     stopped = threading.Event()
     pages = Queue(maxsize=2 * PAGE_SIZE)
     drivers = {}
