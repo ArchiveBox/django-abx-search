@@ -1,0 +1,49 @@
+django_abx_search/__init__.py
+  s_f7f091a1158b0b::t_f01a8c257d784f 3-9,11,15-16,18-24,26,28-31,35-40,42,46,48-53,68,76,78-82,84,113,144-145
+README.md
+  s_557010352b5004::t_3372131c17d841 129-143,293,305,323,332,341,355,377,483,493,505
+  s_f7f091a1158b0b::t_2c305eec69e753 148-150,159-160,162-168,174-175,180-181,199-206,230-254,278-282,290-292,294-304,306-322,324-331,333-340,342-354,356-376,378-482,484-492,494-504,506-769
+django_abx_search/backends/__init__.py
+  s_f7f091a1158b0b::t_f01a8c257d784f 253-254,256-257,259-267
+  s_2cf435ee058639::t_f3cb6722c887b2 17
+.github/workflows/tests.yml
+  s_f7f091a1158b0b::t_db210a54f5d8e5 13-19
+django_abx_search/language/search.py
+  s_f7f091a1158b0b::t_f01a8c257d784f 19,21-26,28
+django_abx_search/stream/__init__.py
+  s_f7f091a1158b0b::t_f01a8c257d784f 305-314
+django_abx_search/language/__init__.py
+  s_2cf435ee058639::t_f3cb6722c887b2 300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ddfad4b27566facb3b17615be8fee0c1a7f53b3",
+  "prompts": {},
+  "sessions": {
+    "s_2cf435ee058639": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c6a5-5896-7562-9855-cdcf73958cae",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_557010352b5004": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272de-befb-7641-b94a-9064172da766",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    },
+    "s_f7f091a1158b0b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cfe8-e04a-7a70-9c00-d88fe4c07914",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
