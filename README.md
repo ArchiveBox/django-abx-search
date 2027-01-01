@@ -4,27 +4,27 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔎 **Build a search page for Django records.** People can combine several filters in one box, review matching records while the search runs and select results across pages. Use the search field in a regular view or add filters and bulk actions to Django admin.
+🔎 **Search and filter Django records, review live results and apply changes across pages.**
 
 ![A book search with author and language filters](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/input/results.png)
 
-| What people can do | What your app supplies |
+| Task | Search options |
 |---|---|
-| Discover searchable fields and edit filter badges | [Field names, choices and live suggestions](#search_field) |
-| Combine terms, exclude a group or match a whole title | [Allowed fields and comparisons](#fieldvalue) |
-| Search the database and a full-text index together | [A search provider](#search_content_ids) and [the records a user can see](#filter_search_ids) |
-| Browse numbered pages or load more results on scroll | [Page links](#django_abx_searchpaginationhtml) or [infinite scrolling](#changelistsearch) |
-| See progress and keep rows checked as matches arrive | [A streaming view](#search_stream_response) and [the browser script](#readsearchstream) |
-| Run an action on one page or every matching record | [A Django admin list](#change_list_template) with [grouped actions](#action_buttonshtml) |
+| Discover available filters | [Suggestions and editable filter badges](#search_field) |
+| Search for an exact phrase or exclude a group of results | [Words, quotes, alternatives and exclusions](#fieldvalue) |
+| Find words in a document as well as its title | [Full-text search](#search_content_ids) with [results limited to accessible records](#filter_search_ids) |
+| Browse a large collection | [Numbered pages](#django_abx_searchpaginationhtml) or [infinite scrolling](#changelistsearch) |
+| Review matches as they arrive | [Live results and counts](#search_stream_response) with [selections preserved](#readsearchstream) |
+| Update many records at once | [Django admin filters](#change_list_template) and [actions for selected rows or all matches](#action_buttonshtml) |
 
 ```mermaid
 flowchart LR
-    A[Search field] --> B[Parsed query]
-    B --> C[Django queryset]
-    B --> D[Search index]
-    D -->|Ranked IDs| C
-    C --> E[Page of records]
-    C --> F[Stream of matches]
+    A[Search terms and filters] --> B[Database records]
+    A --> C[Full text of documents]
+    B --> D[Matching records the reader can access]
+    C --> D
+    D --> E[Numbered pages]
+    D --> F[Live results]
 ```
 
 1. **Install**
@@ -84,7 +84,7 @@ flowchart LR
        return SQLSearch(books, tree, condition).sql_queryset()
    ```
 
-   - **Start with visible records** · Pass `search_books` a queryset of books the reader can see. The function returns a filtered queryset. Handle `ValueError` in the form for an invalid query.
+   - **Access** · Start with records the reader can see. Show invalid queries as form errors.
    - **Combine filters** · `author:"Arthur Conan Doyle" (title:Adventures OR title:World)` searches two possible titles by one author.
    - **Exclude records** · `author:"Jane Austen" ~title:pride` keeps the other novels.
    - **Match the beginning or end** · `title:^"The Adventures"` matches a prefix. `title:World$` matches a suffix. `title:^"The Lost World"$` matches a whole title.
@@ -93,7 +93,7 @@ flowchart LR
 
    [Stream results into a page](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/test_stream.py) · [Keep selections while searching](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/stream.html) · [Page through matches](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py)
 
-   When a reader changes the query from “Adventures” to “Doyle”, the browser keeps *The Adventures of Sherlock Holmes* checked as the other results change.
+   Checked rows stay selected as the search changes.
 
    ![A checked book remains visible as a second search begins](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/stream/waiting.png)
 
@@ -116,7 +116,7 @@ flowchart LR
        list_filter = ("status",)
    ```
 
-   The [Flat Pages admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) groups two actions under **Access**. Staff can change the selected pages together or extend the selection to every result.
+   The [Flat Pages admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) offers **Access** actions for selected pages or all matches.
 
    ![Django admin with two selected flat pages and the Access dropdown](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/actions.png)
 
@@ -142,13 +142,13 @@ flowchart LR
 
 The [parser](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L66) returns a single condition or a group of conditions. Spaces mean `AND`. Parentheses group alternatives, and `~` excludes a term or group.
 
-- `operators` names searchable fields. Check Django lookup paths like `title__exact` against your own allowed fields before filtering.
+- `operators` names searchable fields. Check Django lookup paths like `title__exact` against the allowed fields before filtering.
 - `substring(field, term)` matches punctuation literally and honors `^` and `$` at unquoted edges. Uppercase letters trigger case-sensitive matching for ordinary text.
 - `external_query(query, {"library": "branch"})` separates the provider, selected sources and search text. For `branch:central author:Austen`, the library provider gets the source `central` and query `author:Austen`.
 
 ### `SQLSearch`
 
-[`SQLSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/search.py) combines the parsed query with your function for turning each condition into a Django `Q` filter.
+[`SQLSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/search.py) combines the parsed query with a function for turning each condition into a Django `Q` filter.
 
 - `sql_queryset()` returns matching records when Django can evaluate the whole query.
 - `stream_queryset(matches)` yields matching IDs in the requested order. Set `stop_event` to cancel a search.
@@ -214,7 +214,7 @@ await readSearchStream(response, progress, async fragment => {
 `changelistSearch(options)`
 
 Call once when the search form and results are on the page. Supply `fetchSearch` to request results
-from your view and `pageSize` for progress reporting. The returned function runs a search for a form.
+from the Django view and `pageSize` for progress reporting. The returned function runs a search for a form.
 
 A new search replaces the query in the address bar and cancels the previous request. As results arrive,
 the browser updates rows, counts and pagination. Set `readOnly: true` for a list without admin actions
@@ -234,7 +234,7 @@ The [admin list](https://github.com/ArchiveBox/django-abx-search/blob/main/djang
 
 ### `action_buttons.html`
 
-Group related actions into a dropdown on your admin’s action form. Django checks the current user’s
+Group related actions into a dropdown on the admin action form. Django checks the current user’s
 permissions on every request. Each menu appears in place of its first available action. Choosing an
 option submits the checked rows or all matching records if the user selected across pages.
 
