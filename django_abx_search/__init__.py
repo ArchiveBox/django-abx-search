@@ -1,49 +1,56 @@
 """### `search_field`
 
-Use `{% load search_field %}` and `{% search_field query operators=operators %}` in a search form.
-The [template tag](django_abx_search/templatetags/search_field.py) fills
-[field.html](django_abx_search/templates/django_abx_search/field.html) with
-the initial query and each operator’s `key` and optional `choices`. Editing a badge updates the
-plain text submitted under `name` (default `q`). The `scope_label` stays visible beside the query.
+- **[Search field](django_abx_search/templatetags/search_field.py)** · `name` sets the query parameter (default `q`). `scope_label` displays the current folder or collection next to the editable text.
+- **Suggestions** · Add `choices` to a field for a fixed list. For live suggestions, set `suggestions` to a
+  view URL. The browser sends `operator` and `prefix`. Return JSON with a `values` list the current user can
+  see.
+- **Aliases** · Add `"aliases": ["by"]` to the author field and pass `aliases={"by": "author"}` to `parse`.
+- `list_fields` offers suggestions for each value in a list such as `language:en,fr`.
+- `lookups` and `examples` help users discover Django comparisons such as `title__icontains:world`. [View and suggestion endpoint](tests/urls.py) · [Search template](tests/templates/books.html)
 
-For live suggestions, set `suggestions` to your view’s URL. The [browser](django_abx_search/static/django_abx_search/field.js)
-sends GET parameters `operator` and `prefix`. Return a JSON object with a `values` list restricted
-to choices the current user may see.
+![Autocomplete offers three matching titles as the reader types title:Adve on a phone](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/input/titles.png)
 
 ### `field:value`
 
-The [parser](django_abx_search/language/__init__.py) accepts a field name followed by a word or
-quoted phrase. In `author:"Jane Austen" (title:Pride OR title:Emma) ~status:draft`, spaces mean
-`AND`, parentheses group alternatives and `~` excludes drafts. Supply `author`, `title` and
-`status` in `operators` when parsing this query.
+The parser returns a single condition or a group of conditions. Spaces mean `AND`. Parentheses group
+alternatives, and `~` excludes a term or group.
+
+- `operators` names searchable fields. Check Django lookup paths like `title__exact` against the allowed
+  fields before filtering.
+- `substring(field, term)` matches punctuation literally and honors `^` and `$` at unquoted edges. Uppercase
+  letters trigger case-sensitive matching for ordinary text.
+- `external_query(query, {"library": "branch"})` separates the provider, selected sources and search text.
+  For `branch:central author:Austen`, the library provider gets the source `central` and query
+  `author:Austen`.
 
 ### `search_content_ids`
 
-To add a [search provider](tests/providers.py), register an instance by its lowercase `name`.
-Set `enabled_key` to the configuration key that turns the provider on and `config.search_scan`
-to indicate whether it scans every record.
-
-When selected, the provider receives `search_content_ids(query, *, environ, timeout, stop_event)`.
-Return an iterator of primary keys with a `close()` method. Check the timeout in seconds and stop
-reading when the supplied cancellation event is set.
+- Register [search providers](tests/providers.py) by name. Each declares an `enabled_key` and whether it scans records with `config.search_scan`.
+- [`get_backend(backends, config)`](django_abx_search/backends/__init__.py) prefers the enabled `SEARCH_BACKEND_ENGINE`, then tries registration order. Full scans become eligible when all indexes are disabled and any configured provider is registered.
+- Implement `search_content_ids(query, *, environ, timeout, stop_event)` to yield matching IDs, or
+  `search_word_pages` for single-word searches in batches.
 
 ### `django_abx_search/pagination.html`
 
-Include the [navigation template](django_abx_search/templates/django_abx_search/pagination.html)
-after a list. Pass `page_obj` and the links returned by `AcceleratedPaginator.page_links()` as
-`page_links`. Your view supplies `previous_page_url` and `next_page_url` when those pages exist.
+- **Numbered pages** · Pass an ordered queryset and page size to [`AcceleratedPaginator`](django_abx_search/pagination/paginators.py). The [list view](tests/urls.py) builds page URLs that keep the search text.
+- **Next and Previous** · `queryset_page` can fetch one extra row to check for another page.
+  `queryset_page_count` puts a time limit on an optional total.
+- **Batch work** · [`PagedQuerySet.paged_iterator()`](django_abx_search/pagination/models.py) finishes each database read before yielding a batch for processing.
 
-Extend the template to replace the `controls` or `summary` blocks. The `classes` and `attributes`
-blocks customize the navigation element.
+The [page template](django_abx_search/templates/django_abx_search/pagination.html) shows fewer links on phones. Override `controls` or `summary` to change the navigation or page count.
+
+![Page five of ten with Previous, Next and compact page links](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/pagination/compact.png)
 
 ### `readSearchStream`
 
-`readSearchStream(response, progress, renderResults, updateCount)`
+Load [the browser script](django_abx_search/static/django_abx_search/search_stream.js) in the [results page](tests/templates/stream.html). Pass the response from `fetch()` to `readSearchStream`. Match HTML rows by `data-result-id` to keep their checkboxes selected as they move.
 
-Load [the browser script](django_abx_search/static/django_abx_search/search_stream.js) and create
-`searchProgress(pageSize)` for each search. Pass the response from `fetch()` to `readSearchStream`.
-It updates the count as results arrive and waits for your `renderResults(fragment, count, done)`
-callback to finish before passing it the next group of rows.
+```js
+const progress = searchProgress(20);
+await readSearchStream(response, progress, async fragment => {
+    syncSearchRows(rows, searchFragment(await fragment.text()));
+});
+```
 
 ### `syncSearchRows`
 
@@ -58,7 +65,7 @@ The browser matches rows by `data-result-id` so a checked row stays selected as 
 `changelistSearch(options)`
 
 Call once when the search form and results are on the page. Supply `fetchSearch` to request results
-from your view and `pageSize` for progress reporting. The returned function runs a search for a form.
+from the Django view and `pageSize` for progress reporting. The returned function runs a search for a form.
 
 A new search replaces the query in the address bar and cancels the previous request. As results arrive,
 the browser updates rows, counts and pagination. Set `readOnly: true` for a list without admin actions
@@ -66,13 +73,15 @@ or `infiniteScroll: true` to load subsequent pages on scroll.
 
 ### `change_list_template`
 
-Register `django_abx_search.change_list` in `INSTALLED_APPS` to enable these templates. Set this attribute on a `ModelAdmin` to [`django_abx_search/change_list/change_list.html`](django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html).
+The [admin list](django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html) uses Django’s current search, filters, ordering and allowed actions. It remembers when a user collapses the filter panel.
 
-Django builds the table from the current queryset, search term, filters and ordering on each request.
-The browser remembers whether the filter panel is collapsed. Selecting rows changes which records
-Django sends to the chosen action.
+| Customize | Template blocks |
+|---|---|
+| [Search toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html) | `toolbar_tools`, `search_input`, `search_count` |
+| [List and filters](django_abx_search/change_list/templates/django_abx_search/change_list/change_list_panel.html) | `before_form`, `after_form`, `result_list`, `filters` |
+| [Actions and selection count](django_abx_search/change_list/templates/django_abx_search/change_list/actions.html) | `action_buttons`, `action_summary` |
 
-Extend the template to add controls in `changelist_tools` or replace `change_list_panel`.
+![Four results match both the search for form and the selected site](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/filters.png)
 
 ### `change_list_panel.html`
 
@@ -101,10 +110,9 @@ the controls or `action_summary` to replace the selection count.
 
 ### `action_buttons.html`
 
-Group related actions into a dropdown on your admin’s action form. Django checks the current user’s
+Group related actions into a dropdown on the admin action form. Django checks the current user’s
 permissions on every request. Each menu appears in place of its first available action. Choosing an
 option submits the checked rows or all matching records if the user selected across pages.
-Explicit groups keep their menus even with ten or more actions.
 
 ```python
 from django.contrib.admin.helpers import ActionForm
@@ -133,4 +141,6 @@ reads the number of matches from `cl`. As users check rows, the browser updates 
 The [selection menu](django_abx_search/change_list/templates/django_abx_search/change_list/selection_menu.html)
 switches between the current page and every record matching the filters. Django reads the
 `select_across` field when the user submits an action.
+
+![All 24 flat pages selected across three pages of results](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/select_across.png)
 """

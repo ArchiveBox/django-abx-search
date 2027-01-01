@@ -14,6 +14,7 @@ MAX_SEARCH_RANK_IDS = 500
 INDEX_READERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="search-index")
 
 
+# api: ignore
 def normalize_uuid(value) -> str | None:
     """Return a compact UUID string from a search provider result."""
     if isinstance(value, UUID):
@@ -249,14 +250,21 @@ class _CachedSearchRank(Expression):
 
 
 def filter_search_ids(scope, ids, *, ranked=False):
-    """Restrict a queryset to the IDs returned by a search provider.
+    """An index can include records outside the current user’s collection. Apply its IDs to the queryset the user
+    may see, keeping the engine’s ranking.
 
-    Pass the records the current user may see as `scope`. With `ranked=True`, call
-    `.order_by("search_rank")` on the result to keep the provider’s order. Django
-    checks the scope when it reads the rows, so a deleted or hidden record drops
-    out without changing other records’ ranks.
+    ```python
+    from django_abx_search.backends import filter_search_ids
 
-    ![Three books by Jane Austen in the order returned by the search provider](docs/images/backends/ranked.png)
+    matches = filter_search_ids(books, ids, ranked=True).order_by("search_rank")
+    ```
+
+    ![The author filter keeps three of four IDs in the order the index returned them](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/backends/ranked.png)
+
+    - `iter_query_search_ids` removes duplicates before applying a result limit.
+    - `ranked_page_ids` counts visible matches when skipping to a page.
+    - `prioritize_metadata_matches` combines metadata and full-text matches. With up to 500 IDs per search, it
+      can put title and author matches first.
     """
     if ranked:
         scope = scope.alias(search_rank=_CachedSearchRank(ids))

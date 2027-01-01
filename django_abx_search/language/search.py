@@ -16,16 +16,16 @@ from . import Expr, Term, leaves, positive_terms, simplify, sql_bounds, sql_pred
 
 
 class SQLSearch(QuerySetSearch):
-    """Run a parsed query against records a user may see.
+    """[`SQLSearch`](django_abx_search/language/search.py) combines the parsed query with a function for turning each condition into a Django `Q` filter.
 
-    Create one instance per search. Pass a queryset, the result of `parse()`, and a function that
-    returns a Django `Q` condition for each allowed term. Return `None` for terms an external index
-    must check. The search keeps the conditions and caches the database plan on this instance.
+    - `sql_queryset()` returns matching records when Django can evaluate the whole query.
+    - `stream_queryset(matches)` yields matching IDs in the requested order. Set `stop_event` to cancel a search.
+    - For terms that need an index, return `None` from the condition function. `confirm_postings(ids, word)`
+      checks incoming IDs against the complete expression and the original queryset.
+    - With `count_field="author"`, `author_count__gt:2` selects authors with more than two matching books before
+      pagination.
 
-    With `count_field="author"`, `author_count__gt:1` selects books whose author has multiple
-    matching books. The count uses distinct records within the filtered queryset before pagination.
-
-    ![Finding books by H. G. Wells and streaming their IDs in title order](docs/images/language/sql.png)
+    ![Finding books by H. G. Wells and streaming their IDs in title order](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/language/sql.png)
     """
 
     count_lookups = ("exact", "gt", "gte", "lt", "lte")

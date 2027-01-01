@@ -297,6 +297,7 @@ def json_substring_guard(column, params, needles, *, match_case, keys_only=False
     return f"({' OR '.join(clauses)})", tuple(values)
 
 
+# api: ignore
 class ConfigContains(Func):
     """Django can address a known JSON path; here we need every scalar value."""
 

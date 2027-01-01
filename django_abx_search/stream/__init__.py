@@ -302,11 +302,16 @@ def search_stream_response(
     on_close=None,
     extra_results=None,
 ):
-    """Return this response from a Django view to send matching counts and optional HTML rows to the browser as a search runs.
+    """Return [`search_stream_response`](django_abx_search/stream/__init__.py) from a Django view served over ASGI. Pass an iterator that yields matching IDs and checks the cancellation event when the browser disconnects.
 
-    A worker calls your iterator with a cancellation event and collects the IDs it yields. The stream
-    sets that event on disconnect and caches IDs and completion flags for 60 seconds after each update.
-    Use a separate `cache_key` for each user, query and filter combination.
+    - **Live rows** · Pass `render_fragment` and `progress=SearchProgress()` to send HTML and counts together.
+      Yield `SearchPreview(pk)` while sorting or `SearchCount(total)` when the total is already known.
+    - **Progress** · [`SearchProgress`](django_abx_search/stream/progress.py) reports the current step, provider and number of records checked.
+    - **Remote records** · Use `external_search_stream_response` for a remote catalog or `extra_results` to
+      append related rows separately from the local selection.
+    - **Bulk actions** · Use a cache key specific to the user, query, sort order and filters.
+      `search_state(request, key)` returns matching IDs and completion flags for 60 seconds after each update.
+      Check current access and completion before acting on all matches.
     """
     generation = generation or uuid4().hex
 
