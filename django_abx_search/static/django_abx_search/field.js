@@ -419,7 +419,8 @@
       // actual queries without inserting a made-up field into the editor.
       suggestions = choices || completions(token, wholeToken, parts);
       if (!choices && !query.trim() && examples.length) {
-        suggestions.push({label:'Django SQL Operators:', detail:examples.join(' · '), icon:'database', examples});
+        // Keep the preview short even when the full list includes advanced queries.
+        suggestions.push({label:'Django SQL Operators:', detail:examples.slice(0, 3).join(' · '), icon:'database', examples});
       }
       selected = previous === undefined ? -1 : suggestions.findIndex(suggestion => suggestion.replacement === previous);
       menu.hidden = suggestions.length === 0;
