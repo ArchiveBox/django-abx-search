@@ -1337,7 +1337,7 @@ def indexed_predicate(model, predicate): ...
 [`from django_abx_search.pagination.prefetch import iter_ranked_ids`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/pagination/prefetch.py#L317)
 
 ```python
-def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False): ...
+def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False, progress=None): ...
 ```
 
 Use this when some matches should appear before others, such as exact titles before partial titles.
@@ -1471,7 +1471,7 @@ Run produce(stop_event, emit) while the HTTP response consumes bounded batches.
 
 ### `SearchPreview`
 
-[`from django_abx_search.stream import SearchPreview`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L168)
+[`from django_abx_search.stream import SearchPreview`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L169)
 
 ```python
 @dataclass(frozen=True)
@@ -1483,7 +1483,7 @@ Yield a primary key while its final position is still unknown so the browser can
 
 ### `SearchCount`
 
-[`from django_abx_search.stream import SearchCount`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L175)
+[`from django_abx_search.stream import SearchCount`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L176)
 
 ```python
 @dataclass(frozen=True)
@@ -1495,7 +1495,7 @@ Yield the exact total when the result iterator returns IDs for only one page.
 
 ### `render_search_fragment`
 
-[`from django_abx_search.stream import render_search_fragment`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L181)
+[`from django_abx_search.stream import render_search_fragment`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L182)
 
 ```python
 def render_search_fragment(
@@ -1508,7 +1508,7 @@ renderable page returns `None`.
 
 ### `external_search_stream_response`
 
-[`from django_abx_search.stream import external_search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L238)
+[`from django_abx_search.stream import external_search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L239)
 
 ```python
 def external_search_stream_response(
@@ -1531,7 +1531,7 @@ selection.
 
 ### `search_stream_response`
 
-[`from django_abx_search.stream import search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L286)
+[`from django_abx_search.stream import search_stream_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L293)
 
 ```python
 def search_stream_response(
@@ -1569,7 +1569,7 @@ Return [`search_stream_response`](https://github.com/ArchiveBox/django-abx-searc
 
 ### `search_row_cursor`
 
-[`from django_abx_search.stream import search_row_cursor`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L502)
+[`from django_abx_search.stream import search_row_cursor`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/stream/__init__.py#L517)
 
 ```python
 def search_row_cursor(rows, previous): ...
