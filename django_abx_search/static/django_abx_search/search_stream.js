@@ -64,7 +64,8 @@ function searchProgress(_pageSize, {matching = 'Matching results', providers = {
         label.textContent = text;
         bar.setAttribute('aria-label', text);
     }
-    name('Waiting for server…');
+    // The request is in flight. No backend is known until the response starts.
+    name('Awaiting first byte');
 
     function tick() {
         const now = performance.now();
@@ -120,7 +121,11 @@ function searchProgress(_pageSize, {matching = 'Matching results', providers = {
         },
         work(line) {
             if (!line.startsWith('work ')) return false;
-            state = JSON.parse(line.slice(5));
+            this.phase(JSON.parse(line.slice(5)));
+            return true;
+        },
+        phase(activity) {
+            state = activity;
             received = performance.now();
             if (state.phase === 'provider') {
                 const provider = Object.hasOwn(providers, state.provider) ? providers[state.provider] : state.provider;
@@ -132,7 +137,6 @@ function searchProgress(_pageSize, {matching = 'Matching results', providers = {
                 name(phases[state.phase] || matching);
             }
             tick();
-            return true;
         },
     };
 }
@@ -646,6 +650,7 @@ function changelistSearch({
             .then(async function(response) {
                 token = response.headers.get(headerPrefix + 'Page');
                 if (response.status === 204) {
+                    controller.progress.phase({phase: 'rendering'});
                     const headers = {'X-Requested-With': 'XMLHttpRequest', [headerPrefix + 'Fragment']: 'rows'};
                     return renderResults(await fetch(listUrl, {headers, signal: controller.signal, priority: automatic ? 'low' : 'auto'}), 0, true);
                 }
