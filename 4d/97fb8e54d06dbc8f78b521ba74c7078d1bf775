@@ -1,0 +1,40 @@
+django_abx_search/stream/queryset.py
+  s_a43337ecd75e85::t_f6bcf845fd4bb3 67
+django_abx_search/pagination/prefetch.py
+  s_a43337ecd75e85::t_f6bcf845fd4bb3 317,327-328,340-343,345-348,352-353,358-359
+django_abx_search/stream/__init__.py
+  s_a43337ecd75e85::t_b86a379b809b93 141,442-444,446-448
+  s_a43337ecd75e85::t_555f10815ce3bd 266-269,279-280
+  s_a43337ecd75e85::t_6fbb22d7c3b572 393,445,449,488-499
+tests/test_stream.py
+  s_a43337ecd75e85::t_0a408555cb770e 65-67,149-150,170-173
+tests/test_paginators.py
+  s_a43337ecd75e85::t_d809b94fe6ee06 106,115-122
+django_abx_search/stream/progress.py
+  s_a43337ecd75e85::t_b86a379b809b93 20,69-72
+  s_a43337ecd75e85::t_f6bcf845fd4bb3 18-19,67-68,84
+django_abx_search/static/django_abx_search/search_stream.js
+  s_a43337ecd75e85::t_6fbb22d7c3b572 105-107,115
+  s_a43337ecd75e85::t_393238059ff837 49-50,54,57-59,61-68,70-104,108-109,113,118-119,125-132,262,266,464
+django_abx_search/pagination/search.py
+  s_a43337ecd75e85::t_b86a379b809b93 333-334,347-351
+  s_a43337ecd75e85::t_6fbb22d7c3b572 140-141,194-195
+django_abx_search/language/execution.py
+  s_a43337ecd75e85::t_b86a379b809b93 279,469-474
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d97fb8e54d06dbc8f78b521ba74c7078d1bf775",
+  "prompts": {},
+  "sessions": {
+    "s_a43337ecd75e85": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d52d-74cd-7453-9a0d-f12e5ba7f28b",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
