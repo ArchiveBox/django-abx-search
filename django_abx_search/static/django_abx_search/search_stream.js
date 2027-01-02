@@ -49,20 +49,21 @@ function syncSearchRows(current, incoming, retained = 0, idKey = 'resultId') {
 function searchProgress(pageSize, {matching = 'Matching results', checked = 'Results checked', providers = {}} = {}) {
     const bar = document.createElement('progress');
     bar.max = pageSize;
-    bar.value = 0;
-    bar.setAttribute('aria-label', 'Matches found for first page');
+    // Until the stream supplies a count, a zero-length bar suggests the
+    // search has stalled. Native progress stays indeterminate without value.
+    bar.setAttribute('aria-label', 'Searching');
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const use = document.createElementNS(icon.namespaceURI, 'use');
     icon.setAttribute('aria-hidden', 'true');
     icon.append(use);
-    const label = document.createTextNode('Request');
+    const label = document.createTextNode('Searching…');
     const numbers = document.createTextNode('');
     const clock = document.createElement('span');
     clock.className = 'search-phase-time';
     // Announce phase changes, without reading the ticking clock every second.
     clock.setAttribute('aria-live', 'off');
     const details = document.createElement('span');
-    details.append(icon, label, numbers, clock);
+    details.append(label, numbers, clock);
     const phases = {
         planning: ['Planning query', 'search'], sql: ['SQL', 'database'], json: ['SQL · JSON', 'database'], matching: [matching, 'search'],
         links: ['FS · links', 'link'], files: ['FS · files', 'file'],
@@ -72,20 +73,23 @@ function searchProgress(pageSize, {matching = 'Matching results', checked = 'Res
     function tick() {
         const delta = performance.now() - received;
         const seconds = Math.floor(((state?.ms || 0) + delta) / 1000);
-        let text = seconds + 's';
+        let text = seconds || state ? seconds + 's' : '';
         if (state?.limit != null) text += '/' + Math.round(state.limit) + 's';
         if (state?.idle != null) text += ' · idle ' + Math.floor((state.idle + delta) / 1000) + '/' + state.stall + 's';
         if (text !== clock.textContent) clock.textContent = text;
     }
     return {
         show(status) {
-            if (bar.parentNode !== status) status.replaceChildren(bar, details);
+            if (bar.parentNode !== status) status.replaceChildren(bar, ' ', details);
             status.hidden = false;
             if (!timer && clock.parentNode) { tick(); timer = setInterval(tick, 1000); }
         },
         stop() { clearInterval(timer); timer = null; },
         count(value) {
-            if (!verifying && state?.phase !== 'rendering') bar.value = Math.min(value, pageSize);
+            if (!verifying && state?.phase !== 'rendering' && value > 0) {
+                bar.setAttribute('aria-label', 'Matches found for first page');
+                bar.value = Math.min(value, pageSize);
+            }
         },
         work(line) {
             if (!line.startsWith('work ')) return false;
@@ -101,7 +105,10 @@ function searchProgress(pageSize, {matching = 'Matching results', checked = 'Res
             received = performance.now();
             const [name, symbol] = phases[state.phase] || phases.matching;
             const sprite = document.querySelector('.django-search-query-input')?.dataset.icons;
-            if (sprite) use.setAttribute('href', sprite + '#' + symbol);
+            if (sprite) {
+                use.setAttribute('href', sprite + '#' + symbol);
+                if (!icon.parentNode) details.prepend(icon);
+            }
             const providerName = Object.hasOwn(providers, state.provider) ? providers[state.provider] : state.provider;
             label.data = providerName ? name + ' · ' + providerName : name;
             numbers.data = state.checked || state.total != null
