@@ -276,8 +276,7 @@ class ProviderSearch(SQLSearch, ABC):
                             confirmed.add(self.key(pk))
                             yield pk
                 if not progressed and self.active():
-                    with self.phase("provider", self.backend.name, started=sql_started):
-                        sql_ready.wait(0.1)
+                    sql_ready.wait(0.1)
                 sql_ready.clear()
             # Native postings establish cheap facts first. Only candidates
             # still unresolved after combining those facts need full SQL/JSON
@@ -467,7 +466,12 @@ class ProviderSearch(SQLSearch, ABC):
                 for word, ids in ready:
                     for batch in _pages(pk for pk in ids if pk not in confirmed):
                         yield from self.confirm_postings(batch, word)
-                yield None
+                if pending:
+                    # The caller waits for either SQL or the next index page.
+                    # Keep the oldest pending page's actual deadline visible
+                    # across that wait, not the start time of the SQL scan.
+                    with self.phase("provider", self.backend.name, timeout=self.timeout, started=min(started.values())):
+                        yield None
 
         return matches()
 

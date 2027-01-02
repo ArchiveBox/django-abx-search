@@ -62,7 +62,9 @@ def stream(request):
         def books(stop_event):
             return scope.iterator()
 
-        return external_search_stream_response(books, render_fragment=render_fragment)
+        return external_search_stream_response(
+            books, render_fragment=render_fragment, progress=progress if "progress" in request.GET else None
+        )
 
     def other_books():
         return list(Book.objects.filter(author__in=scope.values("author")).exclude(pk__in=scope))
@@ -144,6 +146,8 @@ def test_streamed_match_is_reconciled_with_the_scoped_page(server):
     assert fragments[0]["count"] == 1 and not fragments[0]["done"]
     assert fragments[-1]["count"] == 4 and fragments[-1]["done"]
     assert fragments[-1]["html"].count("data-result-id") == 4
+    assert lines.index(b'work {"phase":"preview"}') < next(i for i, line in enumerate(lines) if line.startswith(b"first "))
+    assert not any(b'"phase":"planning"' in line for line in lines[lines.index(b'work {"phase":"preview"}') :])
     assert b'work {"phase":"rendering"}' in lines
 
 
@@ -163,6 +167,10 @@ def test_external_search(server):
         count += fragment["html"].count("data-result-id")
         assert fragment["count"] == count
     assert count == 4 and fragments[-1]["done"]
+    tracked = requests.get(server + "search/" + query + "&progress", timeout=10).content.splitlines()
+    assert tracked[1] == b'work {"phase":"external"}'
+    assert tracked[-2] == b'work {"phase":"rendering"}'
+    assert json.loads(tracked[-1].removeprefix(b"rows "))["count"] == count
     assert requests.get(server + "state/" + query, timeout=10).json() is None
 
 

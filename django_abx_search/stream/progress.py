@@ -15,6 +15,9 @@ class SearchProgress:
         self.activity = ("planning", "", time.monotonic(), None, None)
         self.checked = 0
         self.total = None
+        # Publish both values together so a reader can't mix two plans.
+        self.passes = None
+        self.database = None
 
     @contextmanager
     def phase(self, name, provider="", *, timeout=None, idle_since=None, started=None):
@@ -61,6 +64,12 @@ class SearchProgress:
         phase, provider, started, limit, idle_since = self.activity
         now = time.monotonic()
         data = {"phase": phase, "ms": round((now - started) * 1000), "checked": self.checked}
+        # SQL can run concurrently with a provider. Its pass count only
+        # describes the wait when the database is the blocking operation.
+        if phase in ("sql", "json") or (phase == "provider" and self.passes):
+            data["database"] = self.database
+            if self.passes:
+                data["passes"] = self.passes
         if provider:
             data["provider"] = provider
         if self.total is not None:
@@ -72,4 +81,4 @@ class SearchProgress:
             since, seconds = idle_since()
             data.update(idle=round((now - since) * 1000), stall=seconds)
         # Compare actual transitions, never elapsed seconds, to decide whether to send.
-        return (phase, provider, started, since, data["checked"], data.get("total")), data
+        return (phase, provider, started, since, data["checked"], data.get("total"), data.get("passes")), data

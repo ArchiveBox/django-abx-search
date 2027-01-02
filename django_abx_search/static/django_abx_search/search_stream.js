@@ -46,88 +46,90 @@ function syncSearchRows(current, incoming, retained = 0, idKey = 'resultId') {
     return added;
 }
 
-function searchProgress(pageSize, {matching = 'Matching results', checked = 'Results checked', providers = {}} = {}) {
+function searchProgress(_pageSize, {matching = 'Matching results', providers = {}} = {}, timeout) {
+    const label = document.createElement('span');
     const bar = document.createElement('progress');
-    bar.max = pageSize;
-    // Until the stream supplies a count, a zero-length bar suggests the
-    // search has stalled. Native progress stays indeterminate without value.
-    bar.setAttribute('aria-label', 'Searching');
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const use = document.createElementNS(icon.namespaceURI, 'use');
-    icon.setAttribute('aria-hidden', 'true');
-    icon.append(use);
-    const label = document.createTextNode('Searching…');
-    const numbers = document.createTextNode('');
     const clock = document.createElement('span');
     clock.className = 'search-phase-time';
-    // Announce phase changes, without reading the ticking clock every second.
+    // Announce changes of work without reading the ticking clock every second.
     clock.setAttribute('aria-live', 'off');
-    const details = document.createElement('span');
-    details.append(label, numbers, clock);
     const phases = {
-        planning: ['Planning query', 'search'], sql: ['SQL', 'database'], json: ['SQL · JSON', 'database'], matching: [matching, 'search'],
-        links: ['FS · links', 'link'], files: ['FS · files', 'file'],
-        provider: ['Index', 'database'], queue: ['Worker queue', 'puzzle'],
+        planning: 'Planning query', matching, links: 'Checking links', files: 'Checking files',
+        queue: 'Waiting for worker', external: 'Searching servers', preview: 'Loading preview',
+        rendering: 'Loading results…',
     };
-    let state, verifying = false, received = performance.now(), timer;
+    const started = performance.now();
+    let received = started, state, timer;
+    function name(text) {
+        label.textContent = text;
+        bar.setAttribute('aria-label', text);
+    }
+    name('Waiting for server…');
+
     function tick() {
-        const delta = performance.now() - received;
-        const seconds = Math.floor(((state?.ms || 0) + delta) / 1000);
-        let text = seconds || state ? seconds + 's' : '';
-        if (state?.limit != null) text += '/' + Math.round(state.limit) + 's';
-        if (state?.idle != null) text += ' · idle ' + Math.floor((state.idle + delta) / 1000) + '/' + state.stall + 's';
-        if (text !== clock.textContent) clock.textContent = text;
+        const now = performance.now();
+        const delta = now - received;
+        let elapsed = (state?.ms || 0) + delta;
+        let limit = state?.limit;
+        let title = limit == null ? 'Elapsed time' : 'Elapsed time / timeout';
+        // A worker can reset its idle deadline by producing output. Of the
+        // active deadlines show only the one that would stop the wait first.
+        if (state?.idle != null && (limit == null || state.stall * 1000 - state.idle - delta < limit * 1000 - elapsed)) {
+            elapsed = state.idle + delta;
+            limit = state.stall;
+            title = 'Time since last output / timeout';
+        }
+        if (timeout && (limit == null || timeout - (now - started) <= limit * 1000 - elapsed)) {
+            elapsed = now - started;
+            limit = timeout / 1000;
+            title = 'Elapsed time / automatic search timeout';
+        }
+
+        let text;
+        if (state?.passes) {
+            const [completed, maximum] = state.passes;
+            bar.max = maximum;
+            bar.value = completed;
+            text = completed + '/' + maximum + (maximum === 1 ? ' pass' : ' passes');
+            title = 'Completed passes / maximum';
+        } else if (limit > 0) {
+            bar.max = limit;
+            bar.value = elapsed / 1000;
+            text = Math.floor(elapsed / 1000) + 's/' + Math.ceil(limit) + 's';
+        } else {
+            // A manual search can wait on SQL without a fixed deadline.
+            // Page size and match counts say nothing about time remaining.
+            bar.removeAttribute('value');
+            text = elapsed >= 1000 ? Math.floor(elapsed / 1000) + 's' : '';
+        }
+        if (title !== clock.title) clock.title = title;
+        if (text === clock.textContent) return;
+        clock.textContent = text;
+        if (text) bar.setAttribute('aria-valuetext', text);
+        else bar.removeAttribute('aria-valuetext');
     }
     return {
         show(status) {
-            if (bar.parentNode !== status) status.replaceChildren(bar, ' ', details);
+            if (bar.parentNode !== status) status.replaceChildren(label, ' ', bar, clock);
             status.hidden = false;
-            if (!timer && clock.parentNode) { tick(); timer = setInterval(tick, 1000); }
+            if (!timer) { tick(); timer = setInterval(tick, 250); }
         },
         stop() { clearInterval(timer); timer = null; },
-        count(value) {
-            if (!verifying && state?.phase !== 'rendering' && value > 0) {
-                bar.setAttribute('aria-label', 'Matches found for first page');
-                bar.value = Math.min(value, pageSize);
-            }
+        count() {
+            if (!state && label.textContent !== matching) name(matching);
         },
         work(line) {
             if (!line.startsWith('work ')) return false;
             state = JSON.parse(line.slice(5));
-            if (state.phase === 'rendering') {
-                this.stop();
-                bar.value = bar.max;
-                bar.removeAttribute('aria-valuetext');
-                bar.setAttribute('aria-label', 'Search complete');
-                details.textContent = ' Loading results…';
-                return true;
-            }
             received = performance.now();
-            const [name, symbol] = phases[state.phase] || phases.matching;
-            const sprite = document.querySelector('.django-search-query-input')?.dataset.icons;
-            if (sprite) {
-                use.setAttribute('href', sprite + '#' + symbol);
-                if (!icon.parentNode) details.prepend(icon);
-            }
-            const providerName = Object.hasOwn(providers, state.provider) ? providers[state.provider] : state.provider;
-            label.data = providerName ? name + ' · ' + providerName : name;
-            numbers.data = state.checked || state.total != null
-                ? ' · ' + state.checked.toLocaleString() + (state.total == null ? '' : '/' + state.total.toLocaleString()) + ' checked'
-                : '';
-            clock.title = state.limit == null ? 'Phase elapsed' : 'Phase elapsed / timeout';
-            if (state.idle != null) clock.title += ' · idle since last worker output / stall timeout';
-            if (!verifying && (state.checked || state.total != null || ['links', 'files'].includes(state.phase))) {
-                verifying = true;
-                // Without a denominator, the checked count advances and the
-                // track stays still. A native indeterminate bar would loop.
-                bar.value = 0;
-                bar.setAttribute('aria-label', checked);
-                bar.setAttribute('aria-valuetext', 'Total unknown');
-            }
-            if (state.total > 0) {
-                bar.max = state.total;
-                bar.value = state.checked;
-                bar.removeAttribute('aria-valuetext');
+            if (state.phase === 'provider') {
+                const provider = Object.hasOwn(providers, state.provider) ? providers[state.provider] : state.provider;
+                const index = provider?.replace(/ Search$/i, '') || 'index';
+                name('Searching ' + index + (state.database ? ' + ' + state.database : ''));
+            } else if (state.phase === 'sql' || state.phase === 'json') {
+                name('Waiting on ' + (state.database || 'database'));
+            } else {
+                name(phases[state.phase] || matching);
             }
             tick();
             return true;
@@ -257,10 +259,11 @@ function changelistSearch({
         // Disconnect speculative work promptly. Explicit submissions keep the
         // normal provider deadlines, including long-running content searches.
         if (automatic) {
+            controller.timeoutMs = 8000;
             controller.timeout = setTimeout(() => {
                 controller.timedOut = true;
                 controller.abort();
-            }, 8000);
+            }, controller.timeoutMs);
         }
         interrupted = false;
         activeSearch = controller;
@@ -458,7 +461,7 @@ function changelistSearch({
         if (!search) return;
         paging?.abort();
         var {controller, listUrl} = search;
-        controller.progress = searchProgress(pageSize, labels);
+        controller.progress = searchProgress(pageSize, labels, controller.timeoutMs);
         setSearchLoading(controller);
         var requestedStart = Math.max(0, (Number(listUrl.searchParams.get(pageParam)) - 1) * pageSize);
         // A later page can already be populated by the previous stream. Keep

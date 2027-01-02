@@ -64,6 +64,7 @@ def iter_search_matches(
                 limit=limit,
                 stop_event=stop_event,
                 parallel=bool(sql_predicate_cost(search.complete_sql_predicate)[0]),
+                progress=progress,
             )
         else:
             assert ranked_ids is not None

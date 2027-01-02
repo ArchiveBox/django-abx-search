@@ -138,6 +138,7 @@ def search_worker(produce, *, using: str | None = "default", progress=None, thre
                 if using is not None:
                     db = connections[using]
                     if progress:
+                        progress.database = db.display_name
                         stack.enter_context(db.execute_wrapper(progress.sql))
                     if db.vendor == "sqlite":
                         # A replaced search may still be inside one long SQL scan
@@ -262,6 +263,10 @@ def external_search_stream_response(
         count = 0
         with search_worker(produce, using=None, progress=progress, thread_name=thread_name) as next_batch:
             yield "0" + STREAM_PADDING + "\n"
+            # Remote results have no local ID scan to sample. Report the wait
+            # before the first server replies, including searches with no hits.
+            if progress:
+                yield 'work {"phase":"external"}\n'
             while True:
                 batch = await asyncio.to_thread(next_batch, 1 if not count else 8)
                 done = bool(batch and batch[-1] is None)
@@ -271,6 +276,8 @@ def external_search_stream_response(
                     if isinstance(item, BaseException):
                         raise item
                 if done or batch:
+                    if done and progress:
+                        yield 'work {"phase":"rendering"}\n'
                     fragment = await asyncio.to_thread(render_fragment, "rows", count, external=batch)
                     if not fragment:
                         yield f"error {error_message}\n"
@@ -383,6 +390,7 @@ def search_stream_response(
             yield f"0{STREAM_PADDING}\n"
             heartbeat = time.monotonic()
             last_work, work_sent_at = None, 0
+            last_wait = None
             while True:
                 done = False
                 indexed_match = None
@@ -431,10 +439,14 @@ def search_stream_response(
                             trace("first_count")
                         yield count_line
                     if fragment_due:
-                        if done:
-                            # Verification is complete, but the final page still
-                            # needs to render and reach the browser.
-                            yield 'work {"phase":"rendering"}\n'
+                        if done or (needs_preview and progress):
+                            # A fast ranked query can finish between samples.
+                            # Preserve its completed passes while the HTML loads.
+                            work: dict = {"phase": "rendering" if done else "preview"}
+                            if progress and progress.passes:
+                                work["passes"] = progress.passes
+                            yield "work " + json.dumps(work, separators=(",", ":")) + "\n"
+                            last_wait = last_work = None
                         preview = needs_preview
                         if fragment := await asyncio.to_thread(
                             render,
@@ -473,15 +485,18 @@ def search_stream_response(
                     if work[1] and work != last_work:
                         yield f"batch {work[0]} {work[1]}\n"
                         last_work, work_sent_at = work, now
-                # The browser advances the clock locally. Piggyback state changes
-                # on the existing half-second cadence, and use the normal
-                # heartbeat to resync idle timers even when no new row matches.
-                if progress and not done and now - work_sent_at >= 0.5:
-                    work_sent_at = now
-                    key, sample = progress.sample()
-                    if key != last_work or now - heartbeat >= 10:
-                        yield "work " + json.dumps(sample, separators=(",", ":")) + "\n"
-                        last_work, heartbeat = key, now
+                # Report phase and pass changes on the next batch. Keep
+                # repeated activity in one pass on the half-second cadence.
+                if progress and not done and not needs_preview:
+                    wait = (progress.activity[:2], progress.passes)
+                    if wait != last_wait or now - work_sent_at >= 0.5:
+                        last_wait, work_sent_at = wait, now
+                        key, sample = progress.sample()
+                        # A finished worker restores its initial phase while
+                        # the consumer is still draining the last rows.
+                        if (key != last_work or now - heartbeat >= 10) and not (fragment_at and sample["phase"] == "planning"):
+                            yield "work " + json.dumps(sample, separators=(",", ":")) + "\n"
+                            last_work, heartbeat = key, now
                 if done:
                     break
                 if now - heartbeat >= 10:

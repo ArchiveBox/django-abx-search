@@ -137,6 +137,8 @@ class QuerySetSearch:
         costs = {node: sql_predicate_cost(node) for node in predicates}
         seen = {node: set() for node in predicates}
         complete = set()
+        if self.progress:
+            self.progress.passes = (0, len(predicates))
 
         def bounds(node, candidates=None):
             if node in predicates:
@@ -189,6 +191,8 @@ class QuerySetSearch:
                     if page is None:
                         del readers[node]
                         complete.add(node)
+                        if self.progress:
+                            self.progress.passes = (len(complete), len(predicates))
                         candidates = bounds(tree)
                         if candidates is not None and len(candidates) <= PAGE_SIZE:
                             # Completed selective operands bound the whole Boolean
@@ -326,6 +330,8 @@ class QuerySetSearch:
         # Only necessary restrictions locate the input windows. Repeating the
         # cheap checks there duplicates work across sparse result sets.
         start(remaining.filter(certain).values_list("pk", flat=True), candidate_scope)
+        if self.progress:
+            self.progress.passes = (0, len(readers))
         return readers
 
     def sql_pages(self, readers, *, ready=None, started=None):
@@ -338,6 +344,11 @@ class QuerySetSearch:
                 page = reader()
                 if page is None:
                     readers.remove((reader, activity))
+                    # The same readers are polled between index pages. Once
+                    # drained, the next wait belongs solely to the provider.
+                    if self.progress and self.progress.passes:
+                        maximum = self.progress.passes[1]
+                        self.progress.passes = (maximum - len(readers), maximum) if readers else None
                     # Completing a reader is progress, even when it had no rows.
                     progressed = True
                     yield ()

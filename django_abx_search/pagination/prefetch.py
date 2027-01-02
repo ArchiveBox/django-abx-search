@@ -314,7 +314,7 @@ def indexed_predicate(model, predicate):
     return bool(predicate.children)
 
 
-def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False):
+def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=False, progress=None):
     """Use this when some matches should appear before others, such as exact titles before partial titles.
 
     Pass `waves` as a list of queryset and filter pairs in priority order. The iterator yields primary
@@ -324,6 +324,8 @@ def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=Fa
     # Each wave can overlap every preceding row, so each needs at most the
     # same page and lookahead. No collection-sized ID list crosses into Python.
     waves = tuple(waves)
+    if progress:
+        progress.passes = (0, len(waves))
 
     def rows(wave):
         scope, predicate = wave
@@ -335,19 +337,26 @@ def iter_ranked_ids(waves, ordering, *, limit=None, stop_event=None, parallel=Fa
         # scalar and JSON scans only after the indexed seeks fall short. A
         # separate reader cannot see the caller's uncommitted rows.
         scope, _ = waves[-1]
-        if not parallel or not limit or len(waves) < 2 or connections[scope.db].in_atomic_block:
-            for wave in waves:
-                yield from rows(wave).iterator(chunk_size=1)
-            return
-        for wave in waves[:-2]:
+        overlap = parallel and limit and len(waves) >= 2 and not connections[scope.db].in_atomic_block
+        # Prefetch can finish out of order. Count only exhausted passes,
+        # including empty ones, even when a page fills partway through.
+        for completed, wave in enumerate(waves[:-2] if overlap else waves, 1):
             yield from rows(wave).iterator(chunk_size=1)
+            if progress:
+                progress.passes = (completed, len(waves))
+        if not overlap:
+            return
         ready = threading.Event()
         with prefetch_sql(rows(waves[-1]), stop_event, ready) as read:
             yield from rows(waves[-2]).iterator(chunk_size=1)
+            if progress:
+                progress.passes = (len(waves) - 1, len(waves))
             while True:
                 ready.clear()
                 batch = read()
                 if batch is None:
+                    if progress:
+                        progress.passes = (len(waves), len(waves))
                     return
                 if batch:
                     yield from batch

@@ -103,6 +103,7 @@ def test_ranked_ids(parallel):
     from django.db.models import Q
 
     from django_abx_search.pagination.prefetch import indexed_predicate, iter_ranked_ids
+    from django_abx_search.stream import SearchProgress
 
     load_books()
     scope = Book.objects.filter(language="en")
@@ -111,6 +112,14 @@ def test_ranked_ids(parallel):
     assert not indexed_predicate(Book, Q(author__icontains="Austen"))
     waves = [(scope, exact), (scope, Q(title__contains="e"))]
     assert list(iter_ranked_ids(waves, ["pk"], limit=6, parallel=parallel)) == [105, 158, 161, 1342, 11, 35]
+    progress = SearchProgress()
+    with progress.phase("sql"):
+        ids = iter_ranked_ids(waves, ["pk"], limit=6, parallel=parallel, progress=progress)
+        assert [progress.sample()[1]["passes"] for _ in ids] == [(0, 2)] * 4 + [(1, 2)] * 2
+        # Stopping at a page boundary doesn't exhaust the last pass.
+        assert progress.sample()[1]["passes"] == (1, 2)
+        assert list(iter_ranked_ids(waves, ["pk"], parallel=parallel, progress=progress))
+        assert progress.sample()[1]["passes"] == (2, 2)
 
 
 @pytest.mark.parametrize("copies", [520, 1100])
