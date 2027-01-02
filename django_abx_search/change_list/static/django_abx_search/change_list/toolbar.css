@@ -1,0 +1,340 @@
+body.change-list #content #toolbar .object-tools:not(:has(li)) { display: none; }
+body.change-list #content #toolbar .object-tools {
+    margin-top: 0;
+    margin-right: 0;
+    float: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    clear: both;
+}
+
+body.change-list #content #toolbar .object-tools li {
+    display: flex;
+    align-items: center;
+    margin-left: 0;
+}
+
+/* A rendered tool or count marks a standalone list. Embedded results and
+   panels which supply their own header must retain their own grid. */
+body.change-list #content #changelist:has(.action-menu) {
+    & #toolbar, & #changelist-form > :is(.results, .changelist-footer) { margin-inline-end: 0 !important; }
+    & #changelist-form > .results { min-width: 0; overflow-x: auto; }
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    /* In one column the filters would otherwise open below every result. */
+    @media (max-width: 1180px) {
+        & #changelist-filter { order: -1; max-height: 50dvh; overflow-y: auto; }
+    }
+}
+body.change-list #content #changelist .changelist-form-container > div:has(.action-menu) {
+    --tool-height: 40px;
+    --tool-gap: 8px;
+    gap: 0 var(--tool-gap) !important;
+    & .changelist-footer { margin-top: 10px; }
+    & #toolbar .search-input-wrap #searchbar { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+    & #toolbar .changelist-toolbar-row {
+        display: flex;
+        align-items: center;
+        gap: var(--tool-gap);
+    }
+    & #changelist-search { flex: 1 1 0; container-type: inline-size; }
+    @container (max-width: 150px) {
+        & .search-input-addon { display: none; }
+        & #searchbar { padding-inline: 6px !important; }
+    }
+    & #toolbar :is(.filter-pane-toggle, .search-input-wrap) {
+        height: var(--tool-height);
+        margin: 0;
+    }
+    & .object-tools {
+        margin: 0 0 0 auto;
+        padding: 0;
+        flex-wrap: nowrap;
+        flex: none;
+        gap: var(--tool-gap);
+    }
+    & .object-tools li { padding: 0; margin: 0; height: auto; }
+    & .object-tools a {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        font: 500 13px/1.4 var(--font-family-primary, inherit);
+        text-transform: none;
+        letter-spacing: normal;
+        padding: 8px 12px;
+        background: var(--body-bg);
+        color: var(--body-quiet-color);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+    & .object-tools .addlink::after {
+        content: "";
+        flex: 0 0 13px;
+        height: 13px;
+        background-color: currentColor;
+        mask: url("../../admin/img/tooltag-add.svg") center / contain no-repeat;
+    }
+    & .object-tools :is(a, button) { height: var(--tool-height); }
+    & #changelist-form > .actions-top { --action-control-height: var(--tool-height); }
+    & .actions-bottom { grid-column: 1 / -1; }
+    &:has(.actions-top .action-buttons:not([hidden]) > button:only-child):not(:has(.actions-top [data-action-menu])) {
+        grid-template-columns: minmax(0, 1fr) auto auto !important;
+        grid-template-areas: "toolbar actions counts" "results results results" "footer footer footer" !important;
+    }
+
+    & #toolbar .filter-pane-toggle { order: -1; }
+}
+/* Search and Django's POST actions are siblings. Flatten the wrappers
+   instead of moving buttons outside their form or copying the counters. */
+body.change-list #content #changelist:has(.action-count-toggle) #changelist-form > .actions-top {
+    &, & .actions-left { display: contents !important; }
+    & .action-summary { grid-area: counts; align-self: center; }
+    & .action-buttons { grid-area: actions; align-self: center; }
+}
+/* The list can share the viewport with filters or a folder sidebar. Wrap
+   the action group according to the space left by those panes and the
+   translated buttons, keeping a usable search field beside the count. */
+@media (min-width: 768px) {
+    /* With a sidebar open a tablet-sized list can be much narrower than
+       its window. Keep the native controls but use the same compact icons. */
+    body.change-list:not(.embedded-change-list) #changelist .changelist-form-container:has(.action-buttons[data-mobile-icons]) {
+        container-type: inline-size;
+    }
+    @container (width < 1000px) {
+        body.change-list #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons] {
+            & .button { font-size: 0 !important; gap: 0; min-width: 36px; padding: 0 9px !important; }
+            & .button > span { display: none; }
+        }
+    }
+    body.change-list:not(.embedded-change-list) #content #changelist .changelist-form-container > div:has(.action-count-toggle):has(.actions-top .action-buttons:not([hidden]) > :is(:nth-child(2), [data-action-menu])) {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        align-items: flex-start;
+        gap: 0 8px !important;
+        & #toolbar { order: -2; flex: 1 1 250px; }
+        &:has(.action-buttons[data-mobile-icons]) #toolbar { flex-basis: 0; }
+        & .actions-top .action-summary { order: -1; min-height: var(--library-toolbar-height, 40px) !important; align-self: flex-start; }
+        & #changelist-form > .actions-top .action-buttons {
+            align-self: flex-start;
+            box-sizing: border-box;
+            min-height: var(--library-toolbar-height, 40px);
+            padding-inline-end: var(--library-toolbar-inline, 0);
+        }
+        & #changelist-form > .changelist-footer { margin-top: auto; }
+        & #changelist-form > :not(.actions-top, [hidden], input), & .xfull, & [role=status] {
+            flex: 0 0 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+    }
+}
+#content #changelist #changelist-form .actions .action-count-toggle { display: none; }
+.action-menu-icon { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+@media (max-width: 1024px) {
+  body.change-list #content [data-changelist-layout],
+  body.change-list #content #content-main:has(> #changelist .action-menu) {
+    [data-mobile-mode], #changelist .action-count-toggle {
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid light-dark(#d0d5dd, var(--line, var(--border-color)));
+      border-radius: 4px;
+      background: light-dark(#f7f8fa, var(--base, var(--body-bg)));
+      color: light-dark(#667085, var(--muted, var(--body-quiet-color)));
+      margin: 0;
+      font: 12px/1.2 var(--font-family-primary);
+    }
+    /* Extend vertical hit areas inside the 44px row; the visible border stays
+       on the 32px control, including on hover and tap. */
+    [data-mobile-mode]::after, .action-count-toggle::after { content: ''; position: absolute; inset: -6px 0; }
+    [data-mobile-mode] svg, .action-count-icon svg {
+      width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+  }
+}
+@media (max-width: 767px) {
+  /* The controls already supply the inset. Only remove the page gutter on
+     full lists, leaving embedded lists and change forms alone. */
+  body.change-list:not(.embedded-change-list) #content:has(#changelist .action-count-toggle) { padding: 0; }
+  body.change-list:not(.embedded-change-list) #content :is([data-changelist-layout], #content-main:has(> #changelist .action-menu)) {
+    [data-mobile-mode], #changelist .action-count-toggle { position: relative; }
+    [data-mobile-mode] { margin-inline: 6px; }
+    display: grid !important;
+    box-sizing: border-box;
+    min-width: 0;
+    #changelist {
+        & .tag-list-create .tag-inline-input, & #toolbar .search-input-wrap {
+            height: var(--tool-height);
+            border: 0;
+            border-radius: 12px;
+            background: light-dark(#f2f2f7, var(--base));
+        }
+        & .tag-list-create .tag-inline-input:focus, & #toolbar .search-input-wrap:focus-within {
+            box-shadow: inset 0 0 0 2px var(--selection-accent, #a51c50);
+        }
+        & .tag-list-create .tag-inline-input, & #toolbar #searchbar { font: 400 16px var(--font-family-primary); }
+        & .tag-list-create .tag-inline-input::placeholder, & #toolbar #searchbar::placeholder { color: light-dark(#73737b, var(--muted)); opacity: 1; }
+        & #toolbar .search-input-addon { background: transparent; border: 0; }
+        & #toolbar #searchbar { padding-left: 34px !important; }
+    }
+    #changelist #toolbar .object-tools > li > :is(.addlink, button) {
+        min-height: 0 !important;
+        height: var(--tool-height) !important;
+        position: relative;
+        padding: 0;
+    }
+    #changelist #toolbar .object-tools > li > :is(.addlink, button)::before,
+    #changelist-form .action-buttons > button:only-child::before {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
+    }
+    --library-control-size: 32px;
+    --library-toolbar-height: 44px;
+    grid-template-columns: max-content minmax(0, 1fr) auto !important;
+    grid-template-areas: "counts toolbar mode" "status status status" "sidebar sidebar sidebar" "filters filters filters" "actions actions actions" "results results results" "footer footer footer" !important;
+    /* The sidebar arrives before the toolbar in streamed HTML. Reserve the
+       toolbar row immediately so the sidebar does not move when it arrives. */
+    grid-template-rows: minmax(var(--library-toolbar-height), auto) auto auto auto auto minmax(min-content, 1fr) auto;
+    gap: 0;
+    background: var(--paper);
+
+    > #content-main, #changelist, .changelist-form-container,
+    #changelist .changelist-form-container > div, #changelist-form {
+      display: contents !important;
+    }
+    #changelist #toolbar {
+      grid-area: toolbar;
+      width: auto !important;
+      min-width: 0;
+      padding: 6px 0 !important;
+      height: 44px !important;
+      background: var(--paper);
+    }
+    #toolbar .filter-pane-toggle { display: none !important; }
+    #toolbar .changelist-toolbar-row, #changelist-search { min-width: 0; width: 100%; }
+    #changelist-search .django-query-control { height: 32px; min-height: 32px; }
+    #changelist-search .django-query-icon { flex: 0 0 30px !important; padding: 0; }
+    /* The phone toolbar has one fixed row. Scroll the editable text as a
+       single line so even a viewer's full domain filter stays reachable. */
+    #changelist #changelist-search .query {
+      min-width: 0;
+      white-space: pre;
+      overflow: auto hidden;
+      scrollbar-width: none;
+      padding-block: 0;
+    }
+    #changelist #changelist-search .query:not(:focus) {
+      overflow: clip;
+      overflow-clip-margin: content-box;
+    }
+    #changelist-search .query:not(:focus) .filter-badge {
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #changelist-search .query:focus .filter-badge { max-inline-size: none; }
+    #changelist-search .django-query-clear { height: 100%; }
+    #changelist #changelist-form > .actions-top .action-summary {
+      box-sizing: border-box;
+      margin: 0 !important;
+      grid-area: counts !important;
+      padding: 6px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      display: flex !important;
+      align-items: center;
+      background: var(--paper);
+    }
+    #changelist #changelist-form > .actions-top .action-summary > :not(.action-count-toggle, [popover]) { display: none !important; }
+    #changelist .action-count-toggle {
+      display: inline-flex !important;
+      box-sizing: border-box;
+      height: 32px !important;
+      min-height: 32px !important;
+      padding: 0 6px !important;
+      background: light-dark(#f7f8fa, var(--base, var(--body-bg))) !important;
+      white-space: nowrap;
+    }
+    #changelist .action-count-toggle [data-mobile-count] { font-size: 12px; color: inherit; }
+    .action-count-icon { position: relative; width: 18px; height: 18px; flex: none; }
+    .action-count-check { display: none; }
+    .has-selection .action-count-check {
+      display: block; position: absolute; width: 11px; height: 11px; bottom: -2px; right: -2px; background: light-dark(#f7f8fa, var(--base, var(--body-bg)));
+    }
+    .all-selected .action-count-funnel { display: none; }
+    .all-selected .action-count-check { inset: 0; width: 18px; height: 18px; }
+    #changelist .action-count-toggle.has-selection { color: light-dark(#862447, #ef91a6); }
+    #changelist-filter { grid-area: filters; width: auto; margin: 0; }
+    #changelist-form > .results { grid-area: results; min-width: 0; }
+    /* The action wrappers use display:contents, so the results own the divider
+       below the selected-row buttons. */
+    &:has(.action-buttons:not([hidden])) #changelist-form > .results { border-top: 1px solid light-dark(#e4e7ec, var(--line, var(--border-color))); }
+    #changelist-form > :is(.changelist-footer, .paginator) { grid-area: footer; min-width: 0; }
+
+    #changelist .changelist-form-container > div {
+        --tool-height: var(--library-control-size);
+        --tool-gap: 6px;
+    }
+    #changelist #toolbar .object-tools { padding-inline-end: 6px; }
+    #changelist #toolbar .object-tools > li > .addlink {
+        width: var(--tool-height);
+        min-width: 0;
+        padding: 0 !important;
+        justify-content: center;
+        gap: 0;
+        font-size: 0 !important;
+    }
+    #changelist #toolbar .object-tools .addlink::after { flex-basis: 16px; height: 16px; }
+    #changelist #changelist-form .actions .action-buttons:has(> button:only-child) {
+        grid-area: mode !important;
+        width: auto;
+        border: 0;
+        margin: 0 6px !important;
+        & .button {
+            position: relative;
+            flex: none;
+            width: var(--tool-height);
+            height: var(--tool-height) !important;
+            min-height: 0 !important;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+    }
+  }
+}
+#content #changelist :is(.action-menu, .object-tools [popover]):popover-open {
+    position-area: bottom;
+    margin: 4px auto;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--paper);
+    box-shadow: 0 4px 16px #0002;
+    & :is([role="menuitem"], li a):not([hidden]) {
+        display: flex;
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        align-items: center;
+        gap: 8px;
+        padding: 0 8px;
+        min-height: 44px;
+        border: 0;
+        background: transparent;
+        color: var(--body-fg);
+    }
+    & :is([role="menuitem"], li a):hover { background: var(--darkened-bg); }
+}
+
+/* The count tracks select-across too. Hide the whole slot when Add is
+   the only tool so a hidden link does not leave a gap in the search row. */
+#content #changelist:has(.action-summary-has-selection, .action-buttons:not([hidden])) #toolbar .object-tools {
+    &:not(:has(> li > :not(.addlink))), & li:has(> .addlink) { display: none; }
+}

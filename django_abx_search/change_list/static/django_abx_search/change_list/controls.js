@@ -83,6 +83,9 @@
         const selectAllParam = summary.dataset.selectAllParam
         const mobileButton = summary.querySelector('[data-mobile-count]')?.closest('button')
         const mobileMenu = mobileButton?.popoverTargetElement
+        mobileMenu?.addEventListener('toggle', event => {
+            mobileButton.setAttribute('aria-expanded', String(event.newState === 'open'))
+        })
         const getSelectedCount = function() {
             const selectAcross = document.querySelector('div.actions input.select-across')?.value === '1'
             if (selectAcross) {
@@ -303,9 +306,29 @@
         })
     }
 
+    // Streamed results replace the action form independently of search. Bind
+    // only the new controls so one selection can never trigger two POSTs.
+    function initialize(submit = submitAction) {
+        initFilters()
+        document.querySelectorAll('.action-buttons').forEach(buttons => {
+            const container = buttons.closest('.actions')
+            if (container.dataset.actionsReady) return
+            container.dataset.actionsReady = '1'
+            bindActionButtons(container, (action, control) => submit(container, action, control))
+            if (!container.querySelector('.action-summary')) {
+                container.closest('form').addEventListener('change', updateActionControlVisibility)
+            }
+        })
+        setupActionSummary()
+        setupEmbeddedChangelistSearch()
+        updateActionControlVisibility()
+    }
+
     window.djangoAdminChangeList = {
+        initialize,
         initFilters, submitAction, bindActionButtons, setupActionSummary, updateActionControlVisibility,
         submitEmbeddedChangelistSearch, setupEmbeddedChangelistSearch, compactCount
     }
     initFilters()
+    window.addEventListener('pageshow', updateActionControlVisibility)
 }

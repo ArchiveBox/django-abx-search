@@ -116,11 +116,18 @@ flowchart LR
        list_filter = ("status",)
    ```
 
-   The [Flat Pages admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) offers **Access** actions for selected pages or all matches.
+   In the [Flat Pages admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py), search by title or URL and filter by site. The counts show how many pages match and how many are selected.
 
-   ![Django admin with two selected flat pages and the Access dropdown](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/actions.png)
+   ![The Flat Pages toolbar groups filters, search, Add flat page and selection counts on one line](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/toolbar.png)
 
-   [Action groups](#action_buttonshtml) · [Selection across pages](#selection_menuhtml) · [Mobile controls](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/mobile.png)
+   Selecting a row hides **Add flat page** and reveals bulk actions. Use **Delete** to review the selected pages before deleting them, or open the [**Access** menu](#action_buttonshtml) to require login or allow public access.
+
+   ![Two of four matching pages selected, with Delete and the Access menu available](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/actions.png)
+
+   On a phone, tap the count to [select this page or all matches](#selection_menuhtml), clear the selection or change filters.
+
+   <img align="top" width="48%" alt="Before selection, the count and Add button flank the mobile search field" src="https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/mobile_toolbar.png">
+   <img align="top" width="48%" alt="With eight rows selected, the count opens options for all 24 matches and the Add button is hidden" src="https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/change_list/mobile.png">
 
 [Django query expressions](https://docs.djangoproject.com/en/5.2/ref/models/expressions/) · [Django admin filters](https://docs.djangoproject.com/en/5.2/ref/contrib/admin/filters/) · [django-filter](https://pypi.org/project/django-filter/) · [Haystack](https://github.com/django-haystack/django-haystack) · [Smart folders](https://github.com/ArchiveBox/django-smart-folders) · [Rules engine](https://github.com/ArchiveBox/django-rules-engine) · [ArchiveBox search views](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/search/views.py)
 
@@ -131,7 +138,7 @@ flowchart LR
 - `backends` · [`normalize_uuid`](#normalize_uuid) · [`normalize_search_backend_name`](#normalize_search_backend_name) · [`get_available_backends`](#get_available_backends) · [`get_backend`](#get_backend) · [`iter_backend_content_ids`](#iter_backend_content_ids) · [`iter_query_search_ids`](#iter_query_search_ids) · [`prefetch_pages`](#prefetch_pages) · [`ranked_page_ids`](#ranked_page_ids) · [`iter_filtered_search_result_ids`](#iter_filtered_search_result_ids) · [`filter_search_ids`](#filter_search_ids) · [`prioritize_metadata_matches`](#prioritize_metadata_matches)
 - `change_list.pagination` · [`read_page_ids`](#read_page_ids) · [`PagedChangeList`](#pagedchangelist)
 - `change_list.results` · [`ResultRows`](#resultrows) · [`result_context`](#result_context) · [`search_rows_response`](#search_rows_response)
-- `change_list.templatetags.admin_change_list` · [`compact_count`](#compact_count) · [`action_buttons`](#action_buttons)
+- `change_list.templatetags.admin_change_list` · [`render_search_form`](#render_search_form) · [`compact_count`](#compact_count) · [`action_buttons`](#action_buttons)
 - `language` · [`Term`](#term) · [`Expr`](#expr) · [`parse`](#parse) · [`leaves`](#leaves) · [`simplify`](#simplify) · [`has_uppercase`](#has_uppercase) · [`literal_pattern`](#literal_pattern) · [`json_substring_guard`](#json_substring_guard) · [`ConfigContains`](#configcontains) · [`InsensitiveLiteral`](#insensitiveliteral) · [`substring`](#substring) · [`positive_terms`](#positive_terms) · [`sql_predicate_bounds`](#sql_predicate_bounds) · [`sql_bounds`](#sql_bounds) · [`external_query`](#external_query)
 - `language.execution` · [`ProviderSearch`](#providersearch)
 - `language.search` · [`SQLSearch`](#sqlsearch)
@@ -208,11 +215,14 @@ or `infiniteScroll: true` to load subsequent pages on scroll.
 
 ### `change_list_template`
 
-The [admin list](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html) uses Django’s current search, filters, ordering and allowed actions. It remembers when a user collapses the filter panel.
+Set `change_list_template = "django_abx_search/change_list/change_list.html"` on a `ModelAdmin`
+to put search, filters, Add and the selection count in the same [admin list](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html)
+toolbar. Selecting a row makes the permitted bulk actions available. Django still controls
+the model’s change form and user permissions.
 
 | Customize | Template blocks |
 |---|---|
-| [Search toolbar](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html) | `toolbar_tools`, `search_input`, `search_count` |
+| [Search toolbar](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html) | `toolbar_tools`, `search_input`, `search_count`, `changelist_tools` |
 | [List and filters](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/change_list_panel.html) | `before_form`, `after_form`, `result_list`, `filters` |
 | [Actions and selection count](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/actions.html) | `action_buttons`, `action_summary` |
 
@@ -227,9 +237,10 @@ to replace the filter panel.
 
 ### `search_form.html`
 
-The [search toolbar](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html)
-displays `cl.query` and the current result count. Use `toolbar_tools` for extra controls,
-`search_input` for a custom input or `search_count` to change the count display.
+The [search_form tag](#render_search_form) keeps active filters when a new search starts
+and returns to the first page. To customize the [toolbar](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html),
+override `search_input` for a custom field or `changelist_tools` for links beside Add.
+Include `{{ block.super }}` to keep Django’s existing links.
 
 ### `filters.html`
 
@@ -261,7 +272,8 @@ class PageActions(ActionForm):
 
 - **ModelAdmin** · Set `action_form = PageActions` and register the two actions in `actions`.
 - **Labels** · `action_labels` can rename menu headings and individual actions.
-- **Mobile** · `mobile_action_icons` shows just the icons on small screens. Labels stay visible by default.
+- **Mobile** · Set `mobile_action_icons = True` to show icons on small screens.
+  Buttons and menus keep their accessible names.
 - **Custom buttons** · Extend [action_buttons.html](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/action_buttons.html)
   and override `action_button`. Use `value` for the action name, `label` for its caption and
   `{{ block.super }}` for the standard control.
@@ -444,11 +456,25 @@ def read_page_ids(
 ) -> Sequence: ...
 ```
 
-Select a page of primary keys, preserving a streamed or cached order when supplied.
+Read a page of matching primary keys in display order.
+
+Start with the records the user can see (`root`). Apply the search and ordering
+to get `queryset`. Both queries should return just primary keys. For example,
+fetch the third and fourth books by Jane Austen in title order.
+
+```python
+root = books.values_list("pk", flat=True)
+matches = root.filter(author="Jane Austen").order_by("title", "pk")
+ids = read_page_ids(matches, root, offset=2, limit=2)
+```
+
+Pass `streamed` to slice IDs already collected in order. A `ranked_page(offset, limit)`
+callback can return cached IDs or `None` to let the database supply the page.
+Use `sql_search=True` to prefer database ordering over cached rankings.
 
 ### `PagedChangeList`
 
-[`from django_abx_search.change_list.pagination import PagedChangeList`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/pagination.py#L46)
+[`from django_abx_search.change_list.pagination import PagedChangeList`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/pagination.py#L61)
 
 ```python
 class PagedChangeList(ChangeList):
@@ -468,10 +494,73 @@ class PagedChangeList(ChangeList):
     def set_page_links(self, *, has_next: bool, numbered: bool = True) -> None: ...
 ```
 
-Use load_page() in get_results() with AcceleratedPaginator and show_full_result_count=False.
+Show a page of Django admin results before counting every match.
 
-Sort primary keys first, then fetch only the displayed records with their related data.
-Call set_page_links() after choosing whether to show a cached count.
+The change list reads one extra primary key to check for a next page, then
+loads only the records on screen. With four rows per page, a fifth match
+lets the [pagination template](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/pagination.html)
+show `5+` and a Next link.
+
+```python
+from django.contrib import admin
+from django_abx_search.change_list.pagination import PagedChangeList
+from django_abx_search.pagination.paginators import AcceleratedPaginator
+
+
+class BookChangeList(PagedChangeList):
+    def get_results(self, request):
+        self.load_page(request)
+        self.display_result_count = self.observed_count
+        self.result_count_cached = False
+        self.set_page_links(has_next=self.has_next_page)
+
+
+class BookAdmin(admin.ModelAdmin):
+    list_per_page = 4
+    paginator = AcceleratedPaginator
+    show_full_result_count = False
+
+    def get_changelist(self, request, **kwargs):
+        return BookChangeList
+```
+
+See the [book admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) and its [panel](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/admin/catalog/book/panel.html)
+for a complete example with search and ordering.
+
+#### `PagedChangeList.load_page`
+
+```python
+def load_page(
+    self,
+    request: HttpRequest,
+    *,
+    read_page: Callable[[int, int], Sequence] | None = None,
+    cached_ids: Sequence | None = None,
+    scope: QuerySet | None = None,
+    preview: bool = False,
+    pending: bool = False,
+    confirmed: int | None = None,
+    external: Callable[[], Sequence[dict]] | None = None,
+) -> Sequence: ...
+```
+
+Fill `self.result_list` with the current page and return the IDs read, including any extra ID.
+
+Supply `read_page(offset, limit)` for a custom source of IDs. A preview
+(`preview=True`) displays the first record and sets `preview_has_more` if
+another is ready. Rows from `external()` follow local matches in pagination
+and stay outside the selection count and bulk actions.
+
+#### `PagedChangeList.set_page_links`
+
+```python
+def set_page_links(self, *, has_next: bool, numbered: bool = True) -> None: ...
+```
+
+Build Previous and Next links that keep the current search, filters and sort order.
+
+Set `display_result_count` and `result_count_cached` first. Numbered links appear
+when the total is exact or cached. Use `numbered=False` to skip them.
 
 ### `ResultRows`
 
@@ -495,7 +584,24 @@ class ResultRows(Generic[T]):
     def render(self, objects: Iterable[T]) -> list[ResultList]: ...
 ```
 
-Render a table whose columns are ModelAdmin display methods, including batches rendered later.
+Build Django admin table rows from display methods such as `book_title` and `byline`.
+
+Use this when every column in `list_display` names a method on the model admin.
+Create the table once per request and reuse it as more results arrive.
+
+```python
+table = ResultRows(
+    cl.model_admin,
+    cl.list_display,
+    links=cl.list_display_links,
+    url_for_result=cl.url_for_result,
+    preserved_filters=cl.preserved_filters,
+)
+rows = table.render(cl.result_list)
+```
+
+Here `cl` is Django’s change list. Passing its filters keeps the search in place
+when a reader opens a record and returns to the list.
 
 #### `ResultRows.headers`
 
@@ -503,19 +609,41 @@ Render a table whose columns are ModelAdmin display methods, including batches r
 def headers(self) -> list[dict]: ...
 ```
 
-Use the method descriptions for a read-only list without admin sorting links.
+Use each method’s `@admin.display(description="Title")` text as a plain column heading.
+
+For sortable headings, use [`result_context`](#result_context) instead.
+
+#### `ResultRows.render`
+
+```python
+def render(self, objects: Iterable[T]) -> list[ResultList]: ...
+```
+
+Render one row per object in order, linking the columns named in `links` to the change form.
 
 ### `result_context`
 
-[`from django_abx_search.change_list.results import result_context`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L68)
+[`from django_abx_search.change_list.results import result_context`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L90)
 
 ```python
 def result_context(cl: ChangeList, cached_rows: list | None, cached_filters: str | None) -> dict: ...
 ```
 
+Build sortable column headings for the current search while reusing rendered rows.
+
+Pass rows for the same records in the same order, together with the
+`cl.preserved_filters` value used to render them. If the filters changed, this
+updates the links in those rows in place. Supply the rows as `results` for
+Django’s `admin/change_list_results.html` template.
+
+```python
+context = result_context(cl, rows, cached_filters)
+context["results"] = rows
+```
+
 ### `search_rows_response`
 
-[`from django_abx_search.change_list.results import search_rows_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L84)
+[`from django_abx_search.change_list.results import search_rows_response`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/results.py#L118)
 
 ```python
 def search_rows_response(
@@ -523,28 +651,75 @@ def search_rows_response(
 ) -> HttpResponse: ...
 ```
 
-Send only the rows added since the browser's last search cursor.
+Send new rows as a search progresses so existing rows can stay on screen.
+
+In `ModelAdmin.changelist_view`, pass Django’s response and a template that
+renders `{% result_list additions %}` after loading `admin_list`.
+
+```python
+def changelist_view(self, request, extra_context=None):
+    response = super().changelist_view(request, extra_context)
+    return search_rows_response(request, response, template_name="admin/catalog/book/rows.html", infinite_scroll=True)
+```
+
+The [book change list](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) uses [`search_row_cursor`](#search_row_cursor) to check how
+many leading rows still match the browser’s last page. If the order changes
+from the first row, the browser gets the full page again. With infinite
+scrolling enabled, the [rows template](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/admin/catalog/book/rows.html)
+can also supply the next page while the search form stays in place.
+
+### `render_search_form`
+
+[`from django_abx_search.change_list.templatetags.admin_change_list import render_search_form`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L13)
+
+```python
+@register.simple_tag(takes_context=True, name="search_form")
+def render_search_form(context, cl, template_name="django_abx_search/change_list/search_form.html"): ...
+```
+
+Render the search toolbar for the current Django admin change list (`cl`).
+
+The default panel calls this tag. In a custom panel, load it after `admin_list`
+so the toolbar includes the Filters button and the model’s Add link when available.
+
+```django
+{% load search_form from admin_change_list %}
+{% search_form cl %}
+```
+
+Pass a second argument to use a template that extends `django_abx_search/change_list/search_form.html`.
+The tag keeps the current user’s permissions and popup settings available to the template.
 
 ### `compact_count`
 
-[`from django_abx_search.change_list.templatetags.admin_change_list import compact_count`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L14)
+[`from django_abx_search.change_list.templatetags.admin_change_list import compact_count`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L35)
 
 ```python
 @register.filter
 def compact_count(value: int | str | None) -> str: ...
 ```
 
-Shorten a record count for a narrow button. In a template, `{{ count|compact_count }}` shows `1250` as `1.3k`.
-The menu and accessible label keep the full count.
+Shorten a record count for a narrow button.
+
+`{{ count|compact_count }}` displays `1250` as `1.3k`. Keep the full count in the
+button’s accessible label so screen readers announce the exact number.
 
 ### `action_buttons`
 
-[`from django_abx_search.change_list.templatetags.admin_change_list import action_buttons`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L29)
+[`from django_abx_search.change_list.templatetags.admin_change_list import action_buttons`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L52)
 
 ```python
 @register.filter
 def action_buttons(choices, form): ...
 ```
+
+Turn the actions Django allows for this request into buttons and menus.
+
+In a custom action template, loop over `action_choices|action_buttons:action_form`.
+Each entry contains a name, a label and either a list of menu choices or `None`
+for a single button. Use `action_groups` and `action_labels` on the
+[action form](#action_buttonshtml) to group actions such as “Require login” and
+“Allow public access” under “Access”.
 
 ### `Term`
 
@@ -569,11 +744,13 @@ class Term:
     def operands(self): ...
 ```
 
-One parsed condition. The field is an operator name, `word` for plain text or `literal` for a quoted phrase. For list fields, `items` preserves commas inside quoted values.
+One search condition. For `author:"Jane Austen"`, `field` is `author` and `value` is
+`Jane Austen`. Plain text uses the field `word` and a quoted phrase uses `literal`.
+For list fields, iterate `term.operands()` to keep quoted commas and each value’s anchors intact.
 
 ### `Expr`
 
-[`from django_abx_search.language import Expr`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L51)
+[`from django_abx_search.language import Expr`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L54)
 
 ```python
 @dataclass(frozen=True)
@@ -582,26 +759,42 @@ class Expr:
     args: tuple
 ```
 
-A group returned by [`parse()`](#parse). The operator is `and`, `or` or `not` and the arguments are terms or nested expressions.
+A group of search conditions. For `author:Wells OR author:Twain`, `op` is `"or"` and
+`args` contains two terms. Groups can nest, so `~(author:Wells OR author:Twain)` wraps
+that group in a `"not"` expression. A space between conditions means `"and"`.
 
 ### `parse`
 
-[`from django_abx_search.language import parse`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L64)
+[`from django_abx_search.language import parse`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L70)
 
 ```python
 def parse(source, *, django=False, operators=(), aliases=None, list_fields=(), text_field=None): ...
 ```
 
-Call from a search view to turn text into a single [`Term`](#term) or a tree of [`Expr`](#expr) groups. Invalid input raises `ValueError`.
+Turn a search string into one [`Term`](#term) or a tree of [`Expr`](#expr) groups. Pass the field names
+supported by the view in `operators`. An alias lets readers use a shorter name for a field.
 
-A term has a `field` and `value`. Each group combines its `args` with `and`, `or` or `not`. Supply
-field names in `operators`. Check Django lookup paths separately before using them in a database
-filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
-together select `exact`. Pass a term to [`substring()`](#substring) or iterate `term.operands()` for a list.
+```python
+from django_abx_search.language import parse
+
+term = parse('by:"Jane Austen"', operators={"author"}, aliases={"by": "author"})
+assert (term.field, term.value) == ("author", "Jane Austen")
+
+languages = parse("language:en,fr", operators={"language"}, list_fields={"language"})
+assert [item.value for item in languages.operands()] == ["en", "fr"]
+```
+
+An unquoted `^` at the start of a value selects `startswith`, a trailing `$` selects
+`endswith`, and both together select `exact`. Pass the term to [`substring()`](#substring) to apply
+these comparisons. For example, `title:^"The Adventures"` matches titles starting with that phrase.
+
+Handle a blank search before calling `parse()`. Empty or malformed queries raise `ValueError`.
+Django lookup paths such as `title__icontains` can parse even when absent from `operators`.
+Check the permitted fields and comparisons before building a database filter.
 
 ### `leaves`
 
-[`from django_abx_search.language import leaves`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L196)
+[`from django_abx_search.language import leaves`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L216)
 
 ```python
 def leaves(node): ...
@@ -612,7 +805,7 @@ terms in input order, including excluded terms.
 
 ### `simplify`
 
-[`from django_abx_search.language import simplify`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L209)
+[`from django_abx_search.language import simplify`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L229)
 
 ```python
 def simplify(node, values): ...
@@ -623,15 +816,18 @@ smaller query or a boolean if the answer is already known.
 
 ### `has_uppercase`
 
-[`from django_abx_search.language import has_uppercase`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L251)
+[`from django_abx_search.language import has_uppercase`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L271)
 
 ```python
 def has_uppercase(value): ...
 ```
 
+Return whether a search value contains an uppercase letter. For `title:world` the
+value is `world`, so [`substring()`](#substring) can also find `World`.
+
 ### `literal_pattern`
 
-[`from django_abx_search.language import literal_pattern`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L258)
+[`from django_abx_search.language import literal_pattern`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L281)
 
 ```python
 def literal_pattern(value): ...
@@ -641,7 +837,7 @@ Compile a regular expression that matches the text literally. Uppercase letters 
 
 ### `json_substring_guard`
 
-[`from django_abx_search.language import json_substring_guard`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L264)
+[`from django_abx_search.language import json_substring_guard`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L287)
 
 ```python
 def json_substring_guard(column, params, needles, *, match_case, keys_only=False): ...
@@ -649,7 +845,7 @@ def json_substring_guard(column, params, needles, *, match_case, keys_only=False
 
 ### `ConfigContains`
 
-[`from django_abx_search.language import ConfigContains`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L298)
+[`from django_abx_search.language import ConfigContains`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L321)
 
 ```python
 class ConfigContains(Func):
@@ -663,7 +859,7 @@ Match a literal or parsed [`Term`](#term) against scalar values throughout a JSO
 
 ### `InsensitiveLiteral`
 
-[`from django_abx_search.language import InsensitiveLiteral`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L339)
+[`from django_abx_search.language import InsensitiveLiteral`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L362)
 
 ```python
 class InsensitiveLiteral(Func):
@@ -676,19 +872,22 @@ class InsensitiveLiteral(Func):
 
 ### `substring`
 
-[`from django_abx_search.language import substring`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L362)
+[`from django_abx_search.language import substring`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L385)
 
 ```python
 def substring(field, value, *, match_case=None): ...
 ```
 
-Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
-condition. Pass a parsed [`Term`](#term) to honor anchors, or a string for literal text. Unanchored
-text with uppercase letters matches case sensitively unless you set `match_case`.
+Build a Django `Q` condition that searches a field for literal text.
+`books.filter(substring("title", "world"))` finds both *The Lost World* and
+*The War of the Worlds*. Uppercase letters make an unanchored search case-sensitive.
+Set `match_case=True` or `False` to override that choice.
+
+Pass a parsed [`Term`](#term) to use anchors. In a plain string, `^` and `$` match those characters literally.
 
 ### `positive_terms`
 
-[`from django_abx_search.language import positive_terms`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L391)
+[`from django_abx_search.language import positive_terms`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L417)
 
 ```python
 def positive_terms(node, negated=False): ...
@@ -698,7 +897,7 @@ Yield terms that the search includes, skipping excluded terms. Use these to high
 
 ### `sql_predicate_bounds`
 
-[`from django_abx_search.language import sql_predicate_bounds`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L403)
+[`from django_abx_search.language import sql_predicate_bounds`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L429)
 
 ```python
 def sql_predicate_bounds(predicate, max_cost, *, cost): ...
@@ -706,7 +905,7 @@ def sql_predicate_bounds(predicate, max_cost, *, cost): ...
 
 ### `sql_bounds`
 
-[`from django_abx_search.language import sql_bounds`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L426)
+[`from django_abx_search.language import sql_bounds`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L452)
 
 ```python
 def sql_bounds(node, sql, text=None, *, db=None, max_cost=None, cost=None, group=None): ...
@@ -720,7 +919,7 @@ records qualify.
 
 ### `external_query`
 
-[`from django_abx_search.language import external_query`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L512)
+[`from django_abx_search.language import external_query`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/__init__.py#L538)
 
 ```python
 def external_query(query, providers): ...
@@ -831,7 +1030,28 @@ class SQLSearch(QuerySetSearch):
     def confirm_postings(self, ids, word=None): ...
 ```
 
-[`SQLSearch`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/language/search.py) combines the parsed query with a function for turning each condition into a Django `Q` filter.
+Apply a parsed search to a Django queryset. Start with the records the current user
+can see. Supply a function that maps each allowed term to a Django `Q` condition.
+`SQLSearch` combines those conditions according to the query’s grouping and negation.
+
+For a queryset of books, find Jane Austen’s works excluding titles containing `Pride`.
+
+```python
+from django_abx_search.language import parse, substring
+from django_abx_search.language.search import SQLSearch
+
+
+def book_filter(term):
+    if term.field == "author":
+        return substring("author", term)
+    if term.field in {"title", "word", "literal"}:
+        return substring("title", term)
+    raise ValueError("Unsupported search field")
+
+
+tree = parse('author:"Jane Austen" ~title:Pride', operators={"author", "title"})
+matches = SQLSearch(books, tree, book_filter).sql_queryset()
+```
 
 - [`sql_queryset()`](#sqlsearchsql_queryset) returns matching records when Django can evaluate the whole query.
 - `stream_queryset(matches)` yields matching IDs in the requested order. Set `stop_event` to cancel a search.
@@ -1396,14 +1616,42 @@ def search_field(
 ): ...
 ```
 
-Render a search box with editable filters using the `{% search_field %}` template tag.
+Add editable filters and autocomplete to a Django search form. In `author:"Jane Austen"`,
+`author` is the operator and `Jane Austen` is the value. The form submits the whole query
+as plain text in `q`, so a filtered page can be bookmarked or shared.
 
-- **[Search field](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/templatetags/search_field.py)** · `name` sets the query parameter (default `q`). `scope_label` displays the current folder or collection next to the editable text.
-- **Suggestions** · Add `choices` to a field for a fixed list. For live suggestions, set `suggestions` to a
-  view URL. The browser sends `operator` and `prefix`. Return JSON with a `values` list the current user can
-  see.
-- **Aliases** · Add `"aliases": ["by"]` to the author field and pass `aliases={"by": "author"}` to [`parse`](#parse).
-- `list_fields` offers suggestions for each value in a list such as `language:en,fr`.
-- `lookups` and `examples` help users discover Django comparisons such as `title__icontains:world`. [View and suggestion endpoint](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) · [Search template](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/books.html)
+Pass the current query and the available operators from the view to the template.
+
+```python
+context = {
+    "query": request.GET.get("q", ""),
+    "operators": [
+        {"key": "title", "description": "Book title", "icon": "folder"},
+        {"key": "author", "description": "Author", "icon": "user", "aliases": ["by"]},
+        {"key": "language", "description": "Language", "icon": "globe", "choices": ["en", "fr"]},
+    ],
+}
+```
+
+```django
+{% load search_field %}
+<form role="search" method="get">
+  {% search_field query operators=operators label="Search books" %}
+  <button type="submit">Search</button>
+</form>
+```
+
+- **Filtering** · The view decides how to match results. Pass the same field names and
+  `aliases={"by": "author"}` to [`parse()`](#parse) so `by:"Jane Austen"` works like `author:"Jane Austen"`.
+- **Suggestions** · Use `choices` for a fixed list. For live results, pass a URL as `suggestions`.
+  Typing `title:Adve` sends `operator=title&prefix=Adve`. Return a JSON object such as
+  `{"values": ["The Adventures of Tom Sawyer"]}` using only records the current user can see.
+- **Values** · Pass `list_fields` to suggest each value in `language:en,fr`. Include fields in
+  `free_suggestions` to offer the text as typed, or in `literal_fields` to quote the chosen value.
+- **Comparisons** · Use `lookups` and `examples` to suggest searches such as `title__icontains:world`.
+- **Multiple forms** · Give each field a distinct `field_id` and accessible `label`. Set `name` to
+  change the query parameter and `scope_label` to show which collection the search covers.
+
+[View and suggestion endpoint](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) · [Search template](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/books.html)
 
 ![Autocomplete offers three matching titles as the reader types title:Adve on a phone](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/input/titles.png)

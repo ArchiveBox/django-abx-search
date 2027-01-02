@@ -61,11 +61,14 @@ or `infiniteScroll: true` to load subsequent pages on scroll.
 
 ### `change_list_template`
 
-The [admin list](django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html) uses Django’s current search, filters, ordering and allowed actions. It remembers when a user collapses the filter panel.
+Set `change_list_template = "django_abx_search/change_list/change_list.html"` on a `ModelAdmin`
+to put search, filters, Add and the selection count in the same [admin list](django_abx_search/change_list/templates/django_abx_search/change_list/change_list.html)
+toolbar. Selecting a row makes the permitted bulk actions available. Django still controls
+the model’s change form and user permissions.
 
 | Customize | Template blocks |
 |---|---|
-| [Search toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html) | `toolbar_tools`, `search_input`, `search_count` |
+| [Search toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html) | `toolbar_tools`, `search_input`, `search_count`, `changelist_tools` |
 | [List and filters](django_abx_search/change_list/templates/django_abx_search/change_list/change_list_panel.html) | `before_form`, `after_form`, `result_list`, `filters` |
 | [Actions and selection count](django_abx_search/change_list/templates/django_abx_search/change_list/actions.html) | `action_buttons`, `action_summary` |
 
@@ -80,9 +83,10 @@ to replace the filter panel.
 
 ### `search_form.html`
 
-The [search toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html)
-displays `cl.query` and the current result count. Use `toolbar_tools` for extra controls,
-`search_input` for a custom input or `search_count` to change the count display.
+The [search_form tag](#render_search_form) keeps active filters when a new search starts
+and returns to the first page. To customize the [toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html),
+override `search_input` for a custom field or `changelist_tools` for links beside Add.
+Include `{{ block.super }}` to keep Django’s existing links.
 
 ### `filters.html`
 
@@ -114,7 +118,8 @@ class PageActions(ActionForm):
 
 - **ModelAdmin** · Set `action_form = PageActions` and register the two actions in `actions`.
 - **Labels** · `action_labels` can rename menu headings and individual actions.
-- **Mobile** · `mobile_action_icons` shows just the icons on small screens. Labels stay visible by default.
+- **Mobile** · Set `mobile_action_icons = True` to show icons on small screens.
+  Buttons and menus keep their accessible names.
 - **Custom buttons** · Extend [action_buttons.html](django_abx_search/change_list/templates/django_abx_search/change_list/action_buttons.html)
   and override `action_button`. Use `value` for the action name, `label` for its caption and
   `{{ block.super }}` for the standard control.

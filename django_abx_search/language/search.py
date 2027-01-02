@@ -16,7 +16,26 @@ from . import Expr, Term, leaves, positive_terms, simplify, sql_bounds, sql_pred
 
 
 class SQLSearch(QuerySetSearch):
-    """[`SQLSearch`](django_abx_search/language/search.py) combines the parsed query with a function for turning each condition into a Django `Q` filter.
+    """Apply a parsed search to a Django queryset. Start with the records the current user
+    can see. Supply a function that maps each allowed term to a Django `Q` condition.
+    `SQLSearch` combines those conditions according to the query’s grouping and negation.
+
+    For a queryset of books, find Jane Austen’s works excluding titles containing `Pride`.
+
+    ```python
+    from django_abx_search.language import parse, substring
+    from django_abx_search.language.search import SQLSearch
+
+    def book_filter(term):
+        if term.field == "author":
+            return substring("author", term)
+        if term.field in {"title", "word", "literal"}:
+            return substring("title", term)
+        raise ValueError("Unsupported search field")
+
+    tree = parse('author:"Jane Austen" ~title:Pride', operators={"author", "title"})
+    matches = SQLSearch(books, tree, book_filter).sql_queryset()
+    ```
 
     - `sql_queryset()` returns matching records when Django can evaluate the whole query.
     - `stream_queryset(matches)` yields matching IDs in the requested order. Set `stop_event` to cancel a search.

@@ -15,7 +15,25 @@ T = TypeVar("T", bound=Model)
 
 
 class ResultRows(Generic[T]):
-    """Render a table whose columns are ModelAdmin display methods, including batches rendered later."""
+    """Build Django admin table rows from display methods such as `book_title` and `byline`.
+
+    Use this when every column in `list_display` names a method on the model admin.
+    Create the table once per request and reuse it as more results arrive.
+
+    ```python
+    table = ResultRows(
+        cl.model_admin,
+        cl.list_display,
+        links=cl.list_display_links,
+        url_for_result=cl.url_for_result,
+        preserved_filters=cl.preserved_filters,
+    )
+    rows = table.render(cl.result_list)
+    ```
+
+    Here `cl` is Django’s change list. Passing its filters keeps the search in place
+    when a reader opens a record and returns to the list.
+    """
 
     def __init__(
         self,
@@ -42,13 +60,17 @@ class ResultRows(Generic[T]):
             self.columns.append((method, empty_value, css, name in (links or ())))
 
     def headers(self) -> list[dict]:
-        """Use the method descriptions for a read-only list without admin sorting links."""
+        """Use each method’s `@admin.display(description="Title")` text as a plain column heading.
+
+        For sortable headings, use `result_context` instead.
+        """
         return [
             {"text": column[0].short_description, "class_attrib": format_html(' class="column-{}"', name)}
             for name, column in zip(self.names, self.columns, strict=True)
         ]
 
     def render(self, objects: Iterable[T]) -> list[ResultList]:
+        """Render one row per object in order, linking the columns named in `links` to the change form."""
         rows = []
         for obj in objects:
             row = ResultList(None)
@@ -66,6 +88,18 @@ class ResultRows(Generic[T]):
 
 
 def result_context(cl: ChangeList, cached_rows: list | None, cached_filters: str | None) -> dict:
+    """Build sortable column headings for the current search while reusing rendered rows.
+
+    Pass rows for the same records in the same order, together with the
+    `cl.preserved_filters` value used to render them. If the filters changed, this
+    updates the links in those rows in place. Supply the rows as `results` for
+    Django’s `admin/change_list_results.html` template.
+
+    ```python
+    context = result_context(cl, rows, cached_filters)
+    context["results"] = rows
+    ```
+    """
     # Always rebuild sort links. The rows may come from an earlier request,
     # but Django's return URLs must preserve the current filters.
     empty = copy(cl)
@@ -89,7 +123,25 @@ def search_rows_response(
     header_prefix: str = "X-Search-",
     infinite_scroll: bool = False,
 ) -> HttpResponse:
-    """Send only the rows added since the browser's last search cursor."""
+    """Send new rows as a search progresses so existing rows can stay on screen.
+
+    In `ModelAdmin.changelist_view`, pass Django’s response and a template that
+    renders `{% result_list additions %}` after loading `admin_list`.
+
+    ```python
+    def changelist_view(self, request, extra_context=None):
+        response = super().changelist_view(request, extra_context)
+        return search_rows_response(
+            request, response, template_name="admin/catalog/book/rows.html", infinite_scroll=True
+        )
+    ```
+
+    The [book change list](tests/urls.py) uses `search_row_cursor` to check how
+    many leading rows still match the browser’s last page. If the order changes
+    from the first row, the browser gets the full page again. With infinite
+    scrolling enabled, the [rows template](tests/templates/admin/catalog/book/rows.html)
+    can also supply the next page while the search form stays in place.
+    """
     from django.utils.cache import patch_vary_headers
 
     patch_vary_headers(response, tuple(header_prefix + name for name in ("Rows", "Generation", "Page", "Fragment")))
