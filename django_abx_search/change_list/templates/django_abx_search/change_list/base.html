@@ -32,7 +32,7 @@
 {% block nav-breadcrumbs %}
   {% if not is_popup and not embedded_changelist %}{% include "django_abx_search/change_list/breadcrumbs.html" %}{% endif %}
 {% endblock %}
-{% block content_title %}{% endblock %}
+{% block content_title %}{% if is_popup %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block coltype %}{% endblock %}
 

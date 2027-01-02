@@ -1,5 +1,5 @@
 {% load i18n admin_list %}{% load admin_search_field from admin_change_list %}
-{% if cl.search_fields or cl.has_filters or has_add_permission %}
+{% if cl.search_fields or cl.has_filters and not cl.embedded_changelist or has_add_permission and not public and not embedded_changelist and not cl.embedded_changelist %}
 <div id="toolbar"{% block toolbar_attrs %}{% endblock %}>
 {% if cl.search_fields %}
 <h2 id="changelist-search-form" class="visually-hidden">{% blocktranslate with name=cl.opts.verbose_name_plural %}Search {{ name }}{% endblocktranslate %}</h2>

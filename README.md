@@ -552,10 +552,10 @@ def load_page(
 ) -> Sequence: ...
 ```
 
-Fill `self.result_list` with the current page and return the IDs read, including any extra ID.
+Fill `self.result_list` and return the IDs read, including the next ID for a full page.
 
 Supply `read_page(offset, limit)` for a custom source of IDs. A preview
-(`preview=True`) displays the first record and sets `preview_has_more` if
+(`preview=True`) returns only the first record’s ID and sets `preview_has_more` if
 another is ready. Rows from `external()` follow local matches in pagination
 and stay outside the selection count and bulk actions.
 

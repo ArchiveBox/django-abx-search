@@ -63,6 +63,8 @@ class BookAdmin(SearchAdminMixin, admin.ModelAdmin):
     list_display = ("book_title", "byline")
     list_display_links = ("book_title",)
     search_fields = ("title", "author")
+    actions_on_top = False
+    actions_on_bottom = True
     list_per_page = 4
     list_max_show_all = 10
     ordering = ("title",)

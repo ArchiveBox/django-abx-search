@@ -136,10 +136,10 @@ def search_rows_response(
         )
     ```
 
-    The [book change list](tests/urls.py) uses `search_row_cursor` to check how
+    The [book change list](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) uses `search_row_cursor` to check how
     many leading rows still match the browser’s last page. If the order changes
     from the first row, the browser gets the full page again. With infinite
-    scrolling enabled, the [rows template](tests/templates/admin/catalog/book/rows.html)
+    scrolling enabled, the [rows template](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/admin/catalog/book/rows.html)
     can also supply the next page while the search form stays in place.
     """
     from django.utils.cache import patch_vary_headers

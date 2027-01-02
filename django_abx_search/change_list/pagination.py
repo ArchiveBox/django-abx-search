@@ -63,7 +63,7 @@ class PagedChangeList(ChangeList):
 
     The change list reads one extra primary key to check for a next page, then
     loads only the records on screen. With four rows per page, a fifth match
-    lets the [pagination template](django_abx_search/change_list/templates/django_abx_search/change_list/pagination.html)
+    lets the [pagination template](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/pagination.html)
     show `5+` and a Next link.
 
     ```python
@@ -89,7 +89,7 @@ class PagedChangeList(ChangeList):
             return BookChangeList
     ```
 
-    See the [book admin](tests/urls.py) and its [panel](tests/templates/admin/catalog/book/panel.html)
+    See the [book admin](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/urls.py) and its [panel](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/admin/catalog/book/panel.html)
     for a complete example with search and ordering.
     """
 
@@ -110,10 +110,10 @@ class PagedChangeList(ChangeList):
         confirmed: int | None = None,
         external: Callable[[], Sequence[dict]] | None = None,
     ) -> Sequence:
-        """Fill `self.result_list` with the current page and return the IDs read, including any extra ID.
+        """Fill `self.result_list` and return the IDs read, including the next ID for a full page.
 
         Supply `read_page(offset, limit)` for a custom source of IDs. A preview
-        (`preview=True`) displays the first record and sets `preview_has_more` if
+        (`preview=True`) returns only the first record’s ID and sets `preview_has_more` if
         another is ready. Rows from `external()` follow local matches in pagination
         and stay outside the selection count and bulk actions.
         """

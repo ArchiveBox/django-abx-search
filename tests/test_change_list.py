@@ -309,6 +309,8 @@ def test_change_list(live_server, admin_user, pages):
 
 def test_admin_search_operators(admin_client, pages):
     url = "/admin/flatpages/flatpage/"
+    popup = admin_client.get(url, {"_popup": "1"})
+    assert b"<h1>Select flat page" in popup.content
     page = admin_client.get(url, {"q": "title__istartswith:Creating OR (title:form ~url__icontains:form)"})
     assert page.status_code == 200
     assert "django-search-query-input" in page.content.decode()
@@ -360,6 +362,8 @@ def test_paged_change_list(admin_client):
     response = admin_client.get(url, {"p": 2, "all": 1})
     assert response.status_code == 200
     cl = response.context_data["cl"]
+    # The bottom actions already include a counter with a selection menu.
+    assert response.content.count(b'class="action-summary"') == 1
     assert cl.page_num == 2 and not cl.show_all
     assert cl.result_list == list(Book.objects.order_by("title")[4:8])
     assert not cl.result_count_exact and cl.display_result_count == 9
