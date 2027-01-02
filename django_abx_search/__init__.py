@@ -83,6 +83,13 @@ to replace the filter panel.
 
 ### `search_form.html`
 
+Add [SearchAdminMixin](django_abx_search/change_list/search.py) before `admin.ModelAdmin`
+to offer field comparisons in the same search box. With `search_fields = ("title", "url")`,
+type `title__` to see comparisons or enter `title__istartswith:Creating ~url:archive`.
+Set `search_operator_fields` to restrict which fields accept comparisons. A provider returned
+by `get_search_backend(request)` can handle a term with `search_model(queryset, term)`.
+Return a Django `Q` condition, or return `None` to use the field’s database lookup.
+
 The [search_form tag](#render_search_form) keeps active filters when a new search starts
 and returns to the first page. To customize the [toolbar](django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html),
 override `search_input` for a custom field or `changelist_tools` for links beside Add.
@@ -118,7 +125,7 @@ class PageActions(ActionForm):
 
 - **ModelAdmin** · Set `action_form = PageActions` and register the two actions in `actions`.
 - **Labels** · `action_labels` can rename menu headings and individual actions.
-- **Mobile** · Set `mobile_action_icons = True` to show icons on small screens.
+- **Mobile** · Set `mobile_action_icons = True` to fit up to three icons beside search on phones. Four or more buttons share an Actions menu. Groups with their own menus use a second row when selected.
   Buttons and menus keep their accessible names.
 - **Custom buttons** · Extend [action_buttons.html](django_abx_search/change_list/templates/django_abx_search/change_list/action_buttons.html)
   and override `action_button`. Use `value` for the action name, `label` for its caption and

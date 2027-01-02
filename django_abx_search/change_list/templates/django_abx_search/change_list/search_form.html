@@ -1,4 +1,4 @@
-{% load i18n static admin_list %}
+{% load i18n admin_list %}{% load admin_search_field from admin_change_list %}
 {% if cl.search_fields or cl.has_filters or has_add_permission %}
 <div id="toolbar"{% block toolbar_attrs %}{% endblock %}>
 {% if cl.search_fields %}
@@ -13,14 +13,7 @@
 <form id="changelist-search" method="get" role="search" aria-labelledby="changelist-search-form">
 {% endif %}
 <div>
-{% block search_input %}
-<span class="search-input-wrap">
-    <span class="search-input-addon">
-        <label for="searchbar"><img src="{% static "admin/img/search.svg" %}" alt="Search"></label>
-    </span>
-    <input type="text" size="40" name="{{ search_var }}" value="{{ cl.query }}" id="searchbar" aria-label="Search"{% if cl.search_placeholder %} placeholder="{{ cl.search_placeholder }}"{% else %}{% block search_placeholder %}{% if not cl.embedded_changelist %} placeholder="{% translate 'Search' %}"{% endif %}{% endblock %}{% endif %}{% if cl.search_help_text %} aria-describedby="searchbar_helptext"{% endif %}>
-</span>
-{% endblock %}
+{% block search_input %}{% admin_search_field cl %}{% endblock %}
 <button type="{% if cl.embedded_changelist %}button{% else %}submit{% endif %}" class="changelist-search-submit">{% translate 'Search' %}</button>
 {% block search_count %}
 {% if show_result_count %}

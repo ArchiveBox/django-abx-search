@@ -308,7 +308,7 @@
     }
 
     function fitToolbar() {
-        document.querySelectorAll('.actions-top .action-buttons[data-mobile-icons]:not([hidden])').forEach(fitMobileActions)
+        document.querySelectorAll('.actions-top .action-buttons[data-mobile-icons]').forEach(fitMobileActions)
     }
 
     // Count the actual controls, including those inside groups. The count
@@ -317,18 +317,26 @@
     function fitMobileActions(buttons) {
         const search = buttons.closest('#changelist')?.querySelector('#changelist-search')
         if (!search) return
-        if (!matchMedia('(max-width: 767px)').matches) {
+        const mobile = !buttons.hidden && matchMedia('(max-width: 767px)').matches
+        const items = buttons.querySelectorAll(':scope > :not([role="group"], [hidden]), :scope > [role="group"] > :not([hidden])')
+        // A popover can reuse the actual form buttons. Groups and native
+        // selectors already open their own menus, so give those a second
+        // row when the toolbar has more than three actions.
+        const crowded = items.length > 3
+        const menu = mobile && crowded && !buttons.querySelector(':scope > :not(button)')
+        buttons.previousElementSibling.hidden = !menu
+        buttons.toggleAttribute('popover', menu)
+        if (!mobile || crowded) {
             buttons.removeAttribute('data-inline')
             return
         }
         const style = getComputedStyle(buttons)
         const gap = parseFloat(style.getPropertyValue('--tool-gap'))
         const size = parseFloat(style.getPropertyValue('--tool-height'))
-        const count = buttons.querySelectorAll(':scope > :not([role="group"], [hidden]), :scope > [role="group"] > :not([hidden])').length
         // Add back the width already occupied inline so moving the buttons
         // does not reverse the decision on the next resize.
         const available = search.offsetWidth + (buttons.hasAttribute('data-inline') ? buttons.offsetWidth + 2 * gap : 0)
-        buttons.toggleAttribute('data-inline', available >= 148 + count * (size + gap) + gap)
+        buttons.toggleAttribute('data-inline', available >= 148 + items.length * (size + gap) + gap)
     }
 
     // Streamed results replace the action form independently of search. Bind

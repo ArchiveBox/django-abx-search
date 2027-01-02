@@ -1,13 +1,6 @@
 @import url("controls.css");
 @import url("toolbar.css");
 
-div.breadcrumbs {
-    padding: 10px 40px;
-    background: var(--breadcrumbs-bg);
-    color: var(--breadcrumbs-fg);
-}
-div.breadcrumbs a { color: var(--breadcrumbs-link-fg); }
-
 /* The panel can be rendered on its own, with filters next to the form. */
 #changelist {
     display: flex;
@@ -37,10 +30,4 @@ body.filters-collapsed #content #changelist .changelist-form-container > div {
 #content #changelist .filter-pane-toggle {
     color: var(--link-fg);
     padding: 0 12px;
-}
-
-#content #changelist #toolbar .search-input-wrap #searchbar {
-    width: 100%;
-    max-width: none;
-    box-sizing: border-box;
 }

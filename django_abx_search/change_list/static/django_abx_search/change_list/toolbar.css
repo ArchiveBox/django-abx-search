@@ -1,11 +1,15 @@
+/* Keep the back chevron, filter and checkboxes centered on one column.
+   Host branding can use the same width even when there is no table. */
+:root { --checkbox-column-width: 40px; }
+
 /* Equal side tracks keep the title centered regardless of the translated
    back label. Embedded lists and pages with their own navigation omit this block. */
 html:not(.archivebox-native-app) body nav.breadcrumbs {
     display: grid;
     grid-template-columns: minmax(76px, 1fr) minmax(0, auto) minmax(76px, 1fr);
     align-items: center;
-    min-height: 46px;
-    padding: 0 12px;
+    min-height: 24px;
+    padding: 0 calc((var(--checkbox-column-width) - 8px) / 2);
     background: var(--paper, var(--body-bg));
     font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     & h1 {
@@ -13,7 +17,7 @@ html:not(.archivebox-native-app) body nav.breadcrumbs {
         color: light-dark(#1c1c1e, var(--body-fg));
         line-height: 1.25;
         font-family: inherit;
-        font-size: 17px;
+        font-size: 16px;
         font-weight: 600;
         letter-spacing: -.35px;
         white-space: nowrap;
@@ -24,23 +28,23 @@ html:not(.archivebox-native-app) body nav.breadcrumbs {
     & a {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
+        min-height: 24px;
+        line-height: 1.25;
         gap: 5px;
         justify-self: start;
         color: var(--archivebox-accent, #a51c50);
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 400;
         text-decoration: none !important;
     }
     & a::before {
         content: "";
-        width: 9px;
-        height: 9px;
-        border: solid currentColor;
-        border-width: 0 0 2px 2px;
-        transform: rotate(45deg);
+        width: 8px;
+        height: 14px;
+        background: currentColor;
+        clip-path: polygon(0 50%, 85% 0, 100% 10%, 32% 50%, 100% 90%, 85% 100%);
     }
-    &:dir(rtl) a::before { transform: rotate(-135deg); }
+    &:dir(rtl) a::before { transform: scaleX(-1); }
 }
 
 body.change-list #content #toolbar .object-tools:not(:has(li)) { display: none; }
@@ -74,11 +78,10 @@ body.change-list #content #changelist:has(.action-menu) {
     }
 }
 body.change-list #content #changelist .changelist-form-container > div:has(.action-menu) {
-    --tool-height: 40px;
+    --tool-height: var(--library-control-size, 32px);
     --tool-gap: 8px;
     gap: 0 var(--tool-gap) !important;
     & .changelist-footer { margin-top: 10px; }
-    & #toolbar .search-input-wrap #searchbar { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
     & #toolbar .changelist-toolbar-row {
         display: flex;
         align-items: center;
@@ -86,10 +89,9 @@ body.change-list #content #changelist .changelist-form-container > div:has(.acti
     }
     & #changelist-search { flex: 1 1 0; container-type: inline-size; }
     @container (max-width: 150px) {
-        & .search-input-addon { display: none; }
-        & #searchbar { padding-inline: 6px !important; }
+        & .django-query-icon { display: none; }
     }
-    & #toolbar :is(.filter-pane-toggle, .search-input-wrap) {
+    & #toolbar .filter-pane-toggle {
         height: var(--tool-height);
         margin: 0;
     }
@@ -143,13 +145,56 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
 /* The list can share the viewport with filters or a folder sidebar. Wrap
    the action group according to the space left by those panes and the
    translated buttons, keeping a usable search field beside the count. */
+/* A saved expression shares the row with counts and actions. Let the
+   editor wrap only while typing, keeping the original query intact. */
+#content #changelist #toolbar #changelist-search {
+    --field-height: var(--library-control-size, 32px);
+    & .django-search-query-input { font: 400 14px/1.5 system-ui, sans-serif; }
+    & .django-query-control { min-height: var(--field-height); }
+    & .django-query-icon { flex: 0 0 var(--library-search-icon-width, 34px); padding-inline: 0; }
+    & .django-query-clear { height: calc(var(--field-height) - 2px); }
+    & .query {
+        min-height: calc(var(--field-height) - 2px);
+        padding: 3px 8px;
+        line-height: 1.5;
+    }
+    & .query:not(:focus) {
+        /* Discard the caret's scroll offset so the preview starts at the first term. */
+        white-space: pre;
+        overflow: clip;
+        text-overflow: ellipsis;
+        max-height: calc(var(--field-height) - 2px);
+    }
+    /* Treat AND and OR as whole badges at the truncation point. */
+    & .query:not(:focus) .boolean { display: inline-block; line-height: 1.2; }
+    & .query:not(:focus) .filter-badge {
+        vertical-align: middle;
+        /* Leave room for a leading parenthesis and the overflow marker.
+           Otherwise the browser drops the entire first badge on narrow lists. */
+        max-inline-size: calc(100% - 2em);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @media (max-width: 767px) {
+        & .django-search-query-input { font-size: 16px; }
+        & .query { padding: 2px 4px; min-height: var(--field-height); }
+        & .query:not(:focus) { max-height: var(--field-height); }
+    }
+}
+#content #changelist #toolbar:has(.suggestions:not([hidden])) { z-index: 10; }
+
 @media (min-width: 768px) {
     /* With a sidebar open a tablet-sized list can be much narrower than
        its window. Keep the native controls but use the same compact icons. */
     body.change-list:not(.embedded-change-list) #changelist .changelist-form-container:has(.action-buttons[data-mobile-icons]) {
         container-type: inline-size;
     }
-    @container (width < 1000px) {
+    /* Reserve room for a nonempty query before giving actions labels. */
+    body.change-list #content #changelist .changelist-form-container {
+        @container (width < 1000px) { & #changelist-form { --action-label-size: 0px; } }
+        @container (width < 1180px) { &:has(.query:not(:empty)) #changelist-form { --action-label-size: 0px; } }
+    }
+    @container style(--action-label-size: 0px) {
         body.change-list #content #changelist #changelist-form .actions .action-buttons[data-mobile-icons]:has(> :nth-child(3), [role="group"]) {
             & .button { font-size: 0 !important; gap: 0; min-width: 36px; padding: 0 9px !important; }
             & .button > span { display: none; }
@@ -163,11 +208,11 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
         gap: 0 8px !important;
         & #toolbar { order: -2; flex: 1 1 250px; }
         &:has(.action-buttons[data-mobile-icons]) #toolbar { flex-basis: 0; }
-        & .actions-top .action-summary { order: -1; min-height: var(--library-toolbar-height, 40px) !important; align-self: flex-start; }
+        & .actions-top .action-summary { order: -1; min-height: var(--library-toolbar-height, var(--tool-height)) !important; align-self: flex-start; }
         & #changelist-form > .actions-top .action-buttons {
             align-self: flex-start;
             box-sizing: border-box;
-            min-height: var(--library-toolbar-height, 40px);
+            min-height: var(--library-toolbar-height, var(--tool-height));
             padding-inline-end: var(--library-toolbar-inline, 0);
         }
         & #changelist-form > .changelist-footer { margin-top: auto; }
@@ -179,6 +224,8 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
     }
 }
 #content #changelist #changelist-form .actions .action-count-toggle { display: none; }
+/* Django's mobile action styles force buttons to flex even when hidden. */
+#content #changelist #changelist-form .action-menu-toggle[hidden] { display: none !important; }
 .action-menu-icon { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.6; fill: none; }
 @media (max-width: 1024px) {
   body.change-list #content [data-changelist-layout],
@@ -194,9 +241,8 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
       margin: 0;
       font: 12px/1.2 var(--font-family-primary);
     }
-    /* Extend vertical hit areas inside the 44px row; the visible border stays
-       on the 32px control, including on hover and tap. */
-    [data-mobile-mode]::after, .action-count-toggle::after { content: ''; position: absolute; inset: -6px 0; }
+    /* Use the row padding for touch targets without covering adjacent rows. */
+    [data-mobile-mode]::after, .action-count-toggle::after { content: ''; position: absolute; inset: calc(-1 * var(--tool-inset, 4px)) 0; }
     [data-mobile-mode] svg, .action-count-icon svg {
       width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
     }
@@ -209,24 +255,23 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
   body.change-list:not(.embedded-change-list) #content:has(#changelist .action-count-toggle) { padding: 0; }
   body.change-list:not(.embedded-change-list) #content :is([data-changelist-layout], #content-main:has(> #changelist .action-menu)) {
     [data-mobile-mode], #changelist .action-count-toggle { position: relative; }
-    [data-mobile-mode] { margin-inline: 6px; }
+    [data-mobile-mode] { margin-inline: 6px; border: 0; border-radius: 7px; background: var(--tool-background); }
     display: grid !important;
     box-sizing: border-box;
     min-width: 0;
     #changelist {
-        & .tag-list-create .tag-inline-input, & #toolbar .search-input-wrap {
+        & .tag-list-create .tag-inline-input, & #toolbar .django-query-control {
             height: var(--tool-height);
             border: 0;
-            border-radius: 12px;
-            background: light-dark(#f2f2f7, var(--base));
+            border-radius: 7px;
+            background: var(--tool-background);
         }
-        & .tag-list-create .tag-inline-input:focus, & #toolbar .search-input-wrap:focus-within {
+        & .tag-list-create .tag-inline-input:focus, & #toolbar .django-query-control:focus-within {
             box-shadow: inset 0 0 0 2px var(--selection-accent, #a51c50);
         }
-        & .tag-list-create .tag-inline-input, & #toolbar #searchbar { font: 400 16px var(--font-family-primary); }
-        & .tag-list-create .tag-inline-input::placeholder, & #toolbar #searchbar::placeholder { color: light-dark(#73737b, var(--muted)); opacity: 1; }
-        & #toolbar .search-input-addon { background: transparent; border: 0; }
-        & #toolbar #searchbar { padding-left: 34px !important; }
+        & .tag-list-create .tag-inline-input { font: 400 16px system-ui, sans-serif; }
+        & .tag-list-create .tag-inline-input::placeholder, & #toolbar .query:empty::before { color: light-dark(#73737b, var(--muted)); opacity: 1; }
+        & #toolbar .django-query-icon { background: transparent; border: 0; }
     }
     #changelist #toolbar .object-tools > li > :is(.addlink, button) {
         min-height: 0 !important;
@@ -238,10 +283,12 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
     #changelist-form .action-buttons[data-inline] .button::before {
         content: "";
         position: absolute;
-        inset: -6px 0;
+        inset: calc(-1 * var(--tool-inset, 4px)) 0;
     }
-    --library-control-size: 32px;
-    --library-toolbar-height: 44px;
+    --tool-background: light-dark(#f2f4f7, var(--base, var(--darkened-bg)));
+    --library-control-size: 28px;
+    --tool-inset: 4px;
+    --library-toolbar-height: calc(var(--library-control-size) + 2 * var(--tool-inset));
     grid-template-columns: max-content minmax(0, 1fr) auto auto !important;
     grid-template-areas: "counts toolbar inline mode" "status status status status" "sidebar sidebar sidebar sidebar" "filters filters filters filters" "actions actions actions actions" "results results results results" "footer footer footer footer" !important;
     /* The sidebar arrives before the toolbar in streamed HTML. Reserve the
@@ -258,41 +305,35 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
       grid-area: toolbar;
       width: auto !important;
       min-width: 0;
-      padding: 6px 0 !important;
-      height: 44px !important;
+      padding: var(--tool-inset) 0 !important;
+      height: var(--library-toolbar-height) !important;
       background: var(--paper);
     }
     #toolbar .filter-pane-toggle { display: none !important; }
     #toolbar .changelist-toolbar-row, #changelist-search { min-width: 0; width: 100%; }
-    #changelist-search .django-query-control { height: 32px; min-height: 32px; }
-    #changelist-search .django-query-icon { flex: 0 0 30px !important; padding: 0; }
-    /* The phone toolbar has one fixed row. Scroll the editable text as a
-       single line so even a viewer's full domain filter stays reachable. */
-    #changelist #changelist-search .query {
-      min-width: 0;
-      white-space: pre;
-      overflow: auto hidden;
-      scrollbar-width: none;
-      padding-block: 0;
+    #changelist-search .django-query-icon { flex-basis: 30px !important; }
+    /* Grow the whole grid row while editing so a wrapped expression can't
+       cover the navigation or selected actions above the phone keyboard. */
+    #changelist #toolbar:has(.query:focus),
+    #changelist #toolbar .django-query-control:has(.query:focus) { height: auto !important; }
+    #changelist #changelist-search .query:focus {
+        max-height: calc(3lh + 4px);
+        /* On the narrowest phones a single badge can take up all three
+           lines. Scroll with the caret there to keep the expression readable. */
+        @media (width < 360px) {
+            white-space: pre;
+            overflow: auto hidden;
+            scrollbar-width: none;
+        }
     }
-    #changelist #changelist-search .query:not(:focus) {
-      overflow: clip;
-      overflow-clip-margin: content-box;
-    }
-    #changelist-search .query:not(:focus) .filter-badge {
-      vertical-align: middle;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    #changelist-search .query:focus .filter-badge { max-inline-size: none; }
-    #changelist-search .django-query-clear { height: 100%; }
     #changelist #changelist-form > .actions-top .action-summary {
       box-sizing: border-box;
       margin: 0 !important;
       grid-area: counts !important;
-      padding: 6px !important;
-      height: 44px !important;
-      min-height: 44px !important;
+      align-self: center;
+      padding: var(--tool-inset) 6px !important;
+      height: var(--library-toolbar-height) !important;
+      min-height: var(--library-toolbar-height) !important;
       display: flex !important;
       align-items: center;
       background: var(--paper);
@@ -301,26 +342,32 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
     #changelist .action-count-toggle {
       display: inline-flex !important;
       box-sizing: border-box;
-      height: 32px !important;
-      min-height: 32px !important;
+      height: var(--library-control-size) !important;
+      min-height: var(--library-control-size) !important;
+      justify-content: flex-start !important;
       padding: 0 6px !important;
-      background: light-dark(#f7f8fa, var(--base, var(--body-bg))) !important;
+      padding-inline-start: calc((var(--checkbox-column-width) - 18px) / 2 - 6px) !important;
+      background: var(--tool-background) !important;
+      border: 0;
+      border-radius: 7px;
       white-space: nowrap;
     }
     #changelist .action-count-toggle [data-mobile-count] { font-size: 12px; color: inherit; }
     .action-count-icon { position: relative; width: 18px; height: 18px; flex: none; }
     .action-count-check { display: none; }
     .has-selection .action-count-check {
-      display: block; position: absolute; width: 11px; height: 11px; bottom: -2px; right: -2px; background: light-dark(#f7f8fa, var(--base, var(--body-bg)));
+      display: block; position: absolute; width: 11px; height: 11px; bottom: -2px; right: -2px; background: inherit;
     }
     .all-selected .action-count-funnel { display: none; }
     .all-selected .action-count-check { inset: 0; width: 18px; height: 18px; }
-    #changelist .action-count-toggle.has-selection { color: light-dark(#862447, #ef91a6); }
+    #changelist .action-count-toggle.has-selection {
+      --tool-background: light-dark(#f7eaf0, #42242e);
+      color: light-dark(#862447, #ef91a6);
+      & .action-count-check { background: var(--tool-background); }
+    }
     #changelist-filter { grid-area: filters; width: auto; margin: 0; }
     #changelist-form > .results { grid-area: results; min-width: 0; }
-    /* The action wrappers use display:contents, so the results own the divider
-       below the selected-row buttons. */
-    &:has(.action-buttons:not([hidden])) #changelist-form > .results { border-top: 1px solid light-dark(#e4e7ec, var(--line, var(--border-color))); }
+    &:has(.action-buttons:not([hidden], [data-inline], [popover])) #changelist-form > .results { border-top: 1px solid light-dark(#e4e7ec, var(--line, var(--border-color))); }
     #changelist-form > :is(.changelist-footer, .paginator) { grid-area: footer; min-width: 0; }
 
     #changelist .changelist-form-container > div {
@@ -329,6 +376,9 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
     }
     #changelist #toolbar .object-tools { padding-inline-end: 6px; }
     #changelist #toolbar .object-tools > li > .addlink {
+        background: var(--tool-background);
+        border: 0;
+        border-radius: 7px;
         width: var(--tool-height);
         min-width: 0;
         padding: 0 !important;
@@ -337,11 +387,42 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
         font-size: 0 !important;
     }
     #changelist #toolbar .object-tools .addlink::after { flex-basis: 16px; height: 16px; }
+    #changelist #changelist-form .action-menu-toggle:not([hidden]) {
+        grid-area: inline;
+        align-self: center;
+        gap: 5px;
+        & > span { flex: none; width: auto; }
+        height: var(--library-control-size);
+        margin: 0 6px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 7px;
+        background: var(--tool-background);
+        color: var(--body-fg);
+        font: 500 13px/1.2 var(--font-family-primary);
+        cursor: pointer;
+    }
+    #changelist #changelist-form .actions .action-buttons[popover] {
+        &:not(:popover-open) { display: none !important; }
+        &:popover-open {
+            flex-direction: column;
+            align-self: start;
+            justify-self: end;
+            align-items: stretch;
+            gap: 0;
+            margin: 4px 0 0 !important;
+            position-area: bottom span-left;
+            max-height: 70dvh;
+            & .button { font-size: 14px !important; border-radius: 5px; }
+        }
+    }
     #changelist #changelist-form .actions .action-buttons[data-inline] {
         grid-area: inline !important;
         width: auto;
         gap: var(--tool-gap);
         & > :not([role="group"]), & [role="group"] > * { flex: none; width: var(--tool-height); }
+        background: var(--tool-background);
+        border-radius: 7px;
         border: 0;
         margin: 0 6px !important;
         & .button {
@@ -351,13 +432,14 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
             width: var(--tool-height);
             height: var(--tool-height) !important;
             min-height: 0 !important;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
+            border: 0;
+            background: transparent;
+            border-radius: 7px;
         }
     }
   }
 }
-#content #changelist :is(.action-menu, .object-tools [popover]):popover-open {
+#content #changelist :is(.action-menu, .object-tools [popover], #changelist-form .actions .action-buttons[popover]):popover-open {
     position-area: bottom;
     margin: 4px auto;
     padding: 4px;
@@ -365,7 +447,7 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
     border-radius: 8px;
     background: var(--paper);
     box-shadow: 0 4px 16px #0002;
-    & :is([role="menuitem"], li a):not([hidden]) {
+    & :is([role="menuitem"], li a, button.button):not([hidden]) {
         display: flex;
         width: 100%;
         justify-content: flex-start;
@@ -376,13 +458,67 @@ body.change-list #content #changelist:has(.action-count-toggle) #changelist-form
         min-height: 44px;
         border: 0;
         background: transparent;
-        color: var(--body-fg);
     }
-    & :is([role="menuitem"], li a):hover { background: var(--darkened-bg); }
+    & :is([role="menuitem"], li a, button.button):hover { background: var(--darkened-bg); }
 }
 
 /* The count tracks select-across too. Hide the whole slot when Add is
    the only tool so a hidden link does not leave a gap in the search row. */
 #content #changelist:has(.action-summary-has-selection, .action-buttons:not([hidden])) #toolbar .object-tools {
     &:not(:has(> li > :not(.addlink))), & li:has(> .addlink) { display: none; }
+}
+
+/* Selection stays recognizable in custom layouts even when rows
+   switch to a compact grid and no longer use Django's table geometry. */
+body.change-list:not(.embedded-change-list) #content #changelist #result_list {
+    --selection-accent: var(--archivebox-accent, light-dark(#862447, #ef91a6));
+    & :is(.action-checkbox-column, .action-checkbox) input { accent-color: var(--selection-accent); }
+    & tbody tr.selected { background: light-dark(#fcf2f6, #42242e); }
+    & tbody tr.selected > :is(th, td) { background: inherit; }
+}
+
+/* The normal Django table puts padding on heading links and again on
+   their cells. One inset keeps headings aligned with their values. The
+   library grid and embedded panels supply their own column geometry. */
+body.change-list:not(.embedded-change-list) #content:not(:has([data-changelist-layout])) #changelist #result_list {
+    & :is(th, td) { vertical-align: middle; }
+    & thead th {
+        height: 32px;
+        box-sizing: border-box;
+        padding-block: 0;
+        background: light-dark(#f8f9fb, var(--darkened-bg));
+        border-block: 1px solid var(--hairline-color);
+    }
+    & thead th, & thead th .text :is(a, span) {
+        color: light-dark(#586475, var(--body-quiet-color));
+        font: 500 12px/16px var(--font-family-primary);
+        letter-spacing: normal;
+        text-transform: none;
+    }
+    & thead th .text :is(a, span) { padding: 0; }
+    /* Django pads the floated sort arrows from above, shifting only the
+       sorted column title away from the baseline of its neighbours. */
+    & thead th.sorted .sortoptions { padding-block: 0; line-height: 16px; }
+    & thead th.sorted .sortoptions a { vertical-align: middle; }
+    & thead th, & tbody :is(th, td) { padding-inline: 6px; }
+    & :is(th.action-checkbox-column, td.action-checkbox) {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 2;
+        width: var(--checkbox-column-width);
+        min-width: var(--checkbox-column-width);
+        max-width: var(--checkbox-column-width);
+        padding: 0 8px;
+        box-sizing: border-box;
+        text-align: center;
+        & input { display: block; margin: 0 auto; width: 16px; height: 16px; }
+    }
+    & th.action-checkbox-column { z-index: 3; }
+    & th.action-checkbox-column .text { display: flex; justify-content: center; }
+    & td.action-checkbox { background: inherit; }
+    & tbody th > a { color: var(--selection-accent); }
+    @media (max-width: 767px) {
+        & tbody :is(td, th) { box-sizing: border-box; height: 42px; }
+        & thead th { white-space: normal; }
+    }
 }

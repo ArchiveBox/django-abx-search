@@ -60,7 +60,9 @@ def screenshot(page, path, *labels):
     # Clip the README example to the toolbar and results. A caption strip over
     # the page heading keeps every label with its control without moving the UI.
     page.mouse.move(0, 0)
-    controls = page.locator("h1, #toolbar, #searchbar, .object-tools, .action-summary, .action-buttons, #changelist-filter, #result_list")
+    controls = page.locator(
+        "h1, #toolbar, #toolbar .query, .object-tools, .action-summary, .action-buttons, #changelist-filter, #result_list"
+    )
     geometry = "elements => elements.map(el => el.getBoundingClientRect().toJSON())"
     before = controls.evaluate_all(geometry)
     notes = page.evaluate_handle(
@@ -178,7 +180,7 @@ def test_change_list(live_server, admin_user, pages):
         expect(filters).to_be_visible()
         filters.get_by_text("Show counts").click()
         filters.get_by_text("docs.djangoproject.com (12)").click()
-        search = page.locator("#searchbar")
+        search = page.locator("#toolbar .query")
         search.fill("form")
         search.press("Enter")
         expect(filters).to_be_visible()
@@ -191,7 +193,7 @@ def test_change_list(live_server, admin_user, pages):
             screenshot(
                 page,
                 directory / "filters.png",
-                ("#searchbar", "Search within a site"),
+                ("#toolbar .query", "Search within a site"),
                 (".action-summary", "Matching pages"),
                 ("#changelist-filter", "Filter by site"),
             )
@@ -204,7 +206,7 @@ def test_change_list(live_server, admin_user, pages):
                 page,
                 directory / "toolbar.png",
                 ("#changelist-toolbar-filter-toggle", "Site filters"),
-                ("#searchbar", "Search by title or URL"),
+                ("#toolbar .query", "Search by title or URL"),
                 ("#toolbar .addlink", "Add a page"),
                 (".action-summary", "Select rows"),
             )
@@ -212,7 +214,9 @@ def test_change_list(live_server, admin_user, pages):
         checkboxes.first.check()
         checkboxes.last.check()
         expect(page.locator(".action-counter")).to_contain_text("2 of 4 selected")
+        assert page.locator("#toolbar").bounding_box()["height"] == 32
         for control in (delete, access):
+            assert control.bounding_box()["height"] == 32
             assert abs(control.bounding_box()["y"] - page.locator("#toolbar").bounding_box()["y"]) < 2
         assert search.bounding_box()["width"] > 300
         if output:
@@ -240,8 +244,12 @@ def test_change_list(live_server, admin_user, pages):
         expect(checkboxes).to_have_count(2)
         expect(page.locator("input.action-select:checked")).to_have_count(2)
         assert abs(button.bounding_box()["y"] - search.bounding_box()["y"]) < 2
-        for control in (delete, access):
+        assert page.locator("#toolbar").bounding_box()["height"] == 36
+        for control in (button, search, delete, access):
+            assert control.bounding_box()["height"] == 28
             assert abs(control.bounding_box()["y"] - search.bounding_box()["y"]) < 2
+        assert page.locator(".breadcrumbs").bounding_box()["height"] == 24
+        assert page.locator(".breadcrumbs a").bounding_box()["height"] == 24
         title = page.locator(".breadcrumbs h1").bounding_box()
         assert title["x"] + title["width"] / 2 == pytest.approx(195, abs=1)
         button.click()
@@ -265,6 +273,30 @@ def test_change_list(live_server, admin_user, pages):
         menu.locator('[data-selection="filters"]').click()
         expect(filters).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.set_viewport_size({"width": 1080, "height": 700})
+        search.fill("title__")
+        page.get_by_role("option").filter(has_text="istartswith:").click()
+        expect(page.locator("#searchbar")).to_have_value("title__istartswith:")
+        query = " OR ".join(["title__istartswith:Creating", "url__icontains:forms"] * 6)
+        search.fill(query)
+        expanded = search.bounding_box()["height"]
+        search.press("Escape")
+        search.blur()
+        assert search.bounding_box()["height"] < expanded
+        expect(page.locator("#searchbar")).to_have_value(query)
+        search.focus()
+        assert search.bounding_box()["height"] == expanded
+        for width in (390, 320):
+            page.set_viewport_size({"width": width, "height": 700})
+            search.press("ControlOrMeta+a")
+            search.press("ArrowRight")
+            search.press("ArrowLeft")
+            search.blur()
+            assert search.evaluate("el => el.scrollTop === 0 && el.scrollLeft === 0 && el.clientHeight <= 32")
+            expect(page.locator("#searchbar")).to_have_value(query)
+            search.focus()
+            if width == 390:
+                assert 32 < search.bounding_box()["height"] <= 80
         browser.close()
     assert set(FlatPage.objects.filter(title__icontains="form").values_list("title", flat=True)) == {
         "Form fields",
@@ -273,6 +305,16 @@ def test_change_list(live_server, admin_user, pages):
     }
     assert FlatPage.objects.count() == 22
     assert FlatPage.objects.get(registration_required=True).title == "Form fields"
+
+
+def test_admin_search_operators(admin_client, pages):
+    url = "/admin/flatpages/flatpage/"
+    page = admin_client.get(url, {"q": "title__istartswith:Creating OR (title:form ~url__icontains:form)"})
+    assert page.status_code == 200
+    assert "django-search-query-input" in page.content.decode()
+    assert {p.title for p in page.context["cl"].result_list} == {"Creating forms from models"}
+    for q in ("registration_required__exact:false", "sites__name:django", "title__regex:form", "title__bad:form"):
+        assert admin_client.get(url, {"q": q}).context["cl"].result_count == 0
 
 
 def test_other_models_keep_admin_templates(admin_client):

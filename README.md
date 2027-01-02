@@ -138,7 +138,8 @@ flowchart LR
 - `backends` · [`normalize_uuid`](#normalize_uuid) · [`normalize_search_backend_name`](#normalize_search_backend_name) · [`get_available_backends`](#get_available_backends) · [`get_backend`](#get_backend) · [`iter_backend_content_ids`](#iter_backend_content_ids) · [`iter_query_search_ids`](#iter_query_search_ids) · [`prefetch_pages`](#prefetch_pages) · [`ranked_page_ids`](#ranked_page_ids) · [`iter_filtered_search_result_ids`](#iter_filtered_search_result_ids) · [`filter_search_ids`](#filter_search_ids) · [`prioritize_metadata_matches`](#prioritize_metadata_matches)
 - `change_list.pagination` · [`read_page_ids`](#read_page_ids) · [`PagedChangeList`](#pagedchangelist)
 - `change_list.results` · [`ResultRows`](#resultrows) · [`result_context`](#result_context) · [`search_rows_response`](#search_rows_response)
-- `change_list.templatetags.admin_change_list` · [`render_search_form`](#render_search_form) · [`compact_count`](#compact_count) · [`action_buttons`](#action_buttons)
+- `change_list.search` · [`SearchAdminMixin`](#searchadminmixin)
+- `change_list.templatetags.admin_change_list` · [`admin_search_field`](#admin_search_field) · [`render_search_form`](#render_search_form) · [`compact_count`](#compact_count) · [`action_buttons`](#action_buttons)
 - `language` · [`Term`](#term) · [`Expr`](#expr) · [`parse`](#parse) · [`leaves`](#leaves) · [`simplify`](#simplify) · [`has_uppercase`](#has_uppercase) · [`literal_pattern`](#literal_pattern) · [`json_substring_guard`](#json_substring_guard) · [`ConfigContains`](#configcontains) · [`InsensitiveLiteral`](#insensitiveliteral) · [`substring`](#substring) · [`positive_terms`](#positive_terms) · [`sql_predicate_bounds`](#sql_predicate_bounds) · [`sql_bounds`](#sql_bounds) · [`external_query`](#external_query)
 - `language.execution` · [`ProviderSearch`](#providersearch)
 - `language.search` · [`SQLSearch`](#sqlsearch)
@@ -237,6 +238,13 @@ to replace the filter panel.
 
 ### `search_form.html`
 
+Add [SearchAdminMixin](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/search.py) before `admin.ModelAdmin`
+to offer field comparisons in the same search box. With `search_fields = ("title", "url")`,
+type `title__` to see comparisons or enter `title__istartswith:Creating ~url:archive`.
+Set `search_operator_fields` to restrict which fields accept comparisons. A provider returned
+by `get_search_backend(request)` can handle a term with `search_model(queryset, term)`.
+Return a Django `Q` condition, or return `None` to use the field’s database lookup.
+
 The [search_form tag](#render_search_form) keeps active filters when a new search starts
 and returns to the first page. To customize the [toolbar](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/search_form.html),
 override `search_input` for a custom field or `changelist_tools` for links beside Add.
@@ -272,7 +280,7 @@ class PageActions(ActionForm):
 
 - **ModelAdmin** · Set `action_form = PageActions` and register the two actions in `actions`.
 - **Labels** · `action_labels` can rename menu headings and individual actions.
-- **Mobile** · Set `mobile_action_icons = True` to show icons on small screens.
+- **Mobile** · Set `mobile_action_icons = True` to fit up to three icons beside search on phones. Four or more buttons share an Actions menu. Groups with their own menus use a second row when selected.
   Buttons and menus keep their accessible names.
 - **Custom buttons** · Extend [action_buttons.html](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templates/django_abx_search/change_list/action_buttons.html)
   and override `action_button`. Use `value` for the action name, `label` for its caption and
@@ -668,9 +676,50 @@ from the first row, the browser gets the full page again. With infinite
 scrolling enabled, the [rows template](https://github.com/ArchiveBox/django-abx-search/blob/main/tests/templates/admin/catalog/book/rows.html)
 can also supply the next page while the search form stays in place.
 
+### `SearchAdminMixin`
+
+[`from django_abx_search.change_list.search import SearchAdminMixin`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/search.py#L23)
+
+```python
+class SearchAdminMixin:
+    def get_search_backend(self, request): ...
+
+    def get_search_operators(self, request): ...
+
+    def get_search_results(self, request, queryset, search_term): ...
+```
+
+Add field comparisons to an existing ModelAdmin with `search_fields`.
+
+For `search_fields = ("title", "author__name")`, type `title__` to choose a
+comparison or search for `title:django ~author__name__iexact:anonymous`.
+Ordinary text still uses the admin's own search. A backend can implement
+`search_model(queryset, term)` and return a Q condition for an individual
+term, or return None to use the Django lookup. The queryset carries the
+model and the current user's scope.
+
+#### `SearchAdminMixin.get_search_backend`
+
+```python
+def get_search_backend(self, request): ...
+```
+
+Return a provider supporting search_model(queryset, term), or use Django alone.
+
+### `admin_search_field`
+
+[`from django_abx_search.change_list.templatetags.admin_change_list import admin_search_field`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L16)
+
+```python
+@register.inclusion_tag("django_abx_search/field.html", takes_context=True)
+def admin_search_field(context, cl): ...
+```
+
+Render the operator editor with the fields this admin allows for the current request.
+
 ### `render_search_form`
 
-[`from django_abx_search.change_list.templatetags.admin_change_list import render_search_form`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L13)
+[`from django_abx_search.change_list.templatetags.admin_change_list import render_search_form`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L32)
 
 ```python
 @register.simple_tag(takes_context=True, name="search_form")
@@ -692,7 +741,7 @@ The tag keeps the current user’s permissions and popup settings available to t
 
 ### `compact_count`
 
-[`from django_abx_search.change_list.templatetags.admin_change_list import compact_count`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L35)
+[`from django_abx_search.change_list.templatetags.admin_change_list import compact_count`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L54)
 
 ```python
 @register.filter
@@ -706,7 +755,7 @@ button’s accessible label so screen readers announce the exact number.
 
 ### `action_buttons`
 
-[`from django_abx_search.change_list.templatetags.admin_change_list import action_buttons`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L52)
+[`from django_abx_search.change_list.templatetags.admin_change_list import action_buttons`](https://github.com/ArchiveBox/django-abx-search/blob/main/django_abx_search/change_list/templatetags/admin_change_list.py#L71)
 
 ```python
 @register.filter

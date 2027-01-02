@@ -1,12 +1,31 @@
 from django import template
 from django.contrib.admin.templatetags.admin_list import admin_actions, search_form
 from django.contrib.humanize.templatetags.humanize import intcomma
+from django.utils.translation import gettext
+
+from django_abx_search.templatetags.search_field import search_field
 
 # Reuse Django's search parameters and action indexes without overriding
 # admin templates for models which use the ordinary change list.
 register = template.Library()
 register.filter(intcomma)
 register.inclusion_tag("django_abx_search/change_list/actions.html", takes_context=True)(admin_actions)
+
+
+@register.inclusion_tag("django_abx_search/field.html", takes_context=True)
+def admin_search_field(context, cl):
+    """Render the operator editor with the fields this admin allows for the current request."""
+    get_fields = getattr(cl.model_admin, "get_search_operators", None)
+    fields = get_fields(context.request) if get_fields else {}
+    label = gettext("Search %(model)s") % {"model": cl.opts.verbose_name_plural}
+    return search_field(
+        context,
+        cl.query,
+        placeholder=getattr(cl, "search_placeholder", "") or label,
+        label=label,
+        operators=[{"key": name, "icon": "database", "description": name.replace("__", " › ").replace("_", " ")} for name in fields],
+        lookups={"fields": [([name], ops) for name, ops in fields.items()]},
+    )
 
 
 @register.simple_tag(takes_context=True, name="search_form")

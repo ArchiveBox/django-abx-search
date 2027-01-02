@@ -14,6 +14,7 @@ from django.views.generic import ListView
 
 from django_abx_search.change_list.pagination import PagedChangeList
 from django_abx_search.change_list.results import search_rows_response
+from django_abx_search.change_list.search import SearchAdminMixin
 from django_abx_search.pagination.paginators import AcceleratedPaginator
 from django_abx_search.pagination.search import QuerySetSearch
 from django_abx_search.stream import search_row_cursor
@@ -28,7 +29,7 @@ class PageActions(ActionForm):
 
 
 @admin.register(FlatPage)
-class PageAdmin(FlatPageAdmin):
+class PageAdmin(SearchAdminMixin, FlatPageAdmin):
     change_list_template = "django_abx_search/change_list/change_list.html"
     list_display = ("title", "url")
     search_fields = ("title", "url")
@@ -58,7 +59,7 @@ class BookChangeList(PagedChangeList):
 
 
 @admin.register(Book)
-class BookAdmin(admin.ModelAdmin):
+class BookAdmin(SearchAdminMixin, admin.ModelAdmin):
     list_display = ("book_title", "byline")
     list_display_links = ("book_title",)
     search_fields = ("title", "author")
