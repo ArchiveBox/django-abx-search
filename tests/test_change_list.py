@@ -240,6 +240,10 @@ def test_change_list(live_server, admin_user, pages):
         expect(checkboxes).to_have_count(2)
         expect(page.locator("input.action-select:checked")).to_have_count(2)
         assert abs(button.bounding_box()["y"] - search.bounding_box()["y"]) < 2
+        for control in (delete, access):
+            assert abs(control.bounding_box()["y"] - search.bounding_box()["y"]) < 2
+        title = page.locator(".breadcrumbs h1").bounding_box()
+        assert title["x"] + title["width"] / 2 == pytest.approx(195, abs=1)
         button.click()
         expect(menu).to_be_visible()
 

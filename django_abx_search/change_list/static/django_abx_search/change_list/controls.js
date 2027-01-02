@@ -59,6 +59,7 @@
         document.querySelectorAll('.action-buttons, [data-show-selected]').forEach(function(el) {
             el.hidden = checked === 0
         })
+        fitToolbar()
         if (!checked) document.querySelectorAll('[data-reset-selection]').forEach(function(el) { el.value = el.dataset.resetSelection })
         if (!checked) document.querySelectorAll('.action-buttons [aria-expanded="true"]').forEach(function(el) { el.setAttribute('aria-expanded', 'false') })
     }
@@ -306,6 +307,30 @@
         })
     }
 
+    function fitToolbar() {
+        document.querySelectorAll('.actions-top .action-buttons[data-mobile-icons]:not([hidden])').forEach(fitMobileActions)
+    }
+
+    // Count the actual controls, including those inside groups. The count
+    // badge and optional view switcher also consume space, so viewport width
+    // alone cannot tell us whether the search field will still be usable.
+    function fitMobileActions(buttons) {
+        const search = buttons.closest('#changelist')?.querySelector('#changelist-search')
+        if (!search) return
+        if (!matchMedia('(max-width: 767px)').matches) {
+            buttons.removeAttribute('data-inline')
+            return
+        }
+        const style = getComputedStyle(buttons)
+        const gap = parseFloat(style.getPropertyValue('--tool-gap'))
+        const size = parseFloat(style.getPropertyValue('--tool-height'))
+        const count = buttons.querySelectorAll(':scope > :not([role="group"], [hidden]), :scope > [role="group"] > :not([hidden])').length
+        // Add back the width already occupied inline so moving the buttons
+        // does not reverse the decision on the next resize.
+        const available = search.offsetWidth + (buttons.hasAttribute('data-inline') ? buttons.offsetWidth + 2 * gap : 0)
+        buttons.toggleAttribute('data-inline', available >= 148 + count * (size + gap) + gap)
+    }
+
     // Streamed results replace the action form independently of search. Bind
     // only the new controls so one selection can never trigger two POSTs.
     function initialize(submit = submitAction) {
@@ -330,5 +355,6 @@
         submitEmbeddedChangelistSearch, setupEmbeddedChangelistSearch, compactCount
     }
     initFilters()
+    window.addEventListener('resize', fitToolbar)
     window.addEventListener('pageshow', updateActionControlVisibility)
 }
