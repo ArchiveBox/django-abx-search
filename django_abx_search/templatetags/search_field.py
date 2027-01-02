@@ -25,15 +25,43 @@ def search_field(
     lookups=None,
     examples=(),
 ):
-    """Render a search box with editable filters using the `{% search_field %}` template tag.
+    """Add editable filters and autocomplete to a Django search form. In `author:"Jane Austen"`,
+    `author` is the operator and `Jane Austen` is the value. The form submits the whole query
+    as plain text in `q`, so a filtered page can be bookmarked or shared.
 
-    - **[Search field](django_abx_search/templatetags/search_field.py)** · `name` sets the query parameter (default `q`). `scope_label` displays the current folder or collection next to the editable text.
-    - **Suggestions** · Add `choices` to a field for a fixed list. For live suggestions, set `suggestions` to a
-      view URL. The browser sends `operator` and `prefix`. Return JSON with a `values` list the current user can
-      see.
-    - **Aliases** · Add `"aliases": ["by"]` to the author field and pass `aliases={"by": "author"}` to `parse`.
-    - `list_fields` offers suggestions for each value in a list such as `language:en,fr`.
-    - `lookups` and `examples` help users discover Django comparisons such as `title__icontains:world`. [View and suggestion endpoint](tests/urls.py) · [Search template](tests/templates/books.html)
+    Pass the current query and the available operators from the view to the template.
+
+    ```python
+    context = {
+        "query": request.GET.get("q", ""),
+        "operators": [
+            {"key": "title", "description": "Book title", "icon": "folder"},
+            {"key": "author", "description": "Author", "icon": "user", "aliases": ["by"]},
+            {"key": "language", "description": "Language", "icon": "globe", "choices": ["en", "fr"]},
+        ],
+    }
+    ```
+
+    ```django
+    {% load search_field %}
+    <form role="search" method="get">
+      {% search_field query operators=operators label="Search books" %}
+      <button type="submit">Search</button>
+    </form>
+    ```
+
+    - **Filtering** · The view decides how to match results. Pass the same field names and
+      `aliases={"by": "author"}` to `parse()` so `by:"Jane Austen"` works like `author:"Jane Austen"`.
+    - **Suggestions** · Use `choices` for a fixed list. For live results, pass a URL as `suggestions`.
+      Typing `title:Adve` sends `operator=title&prefix=Adve`. Return a JSON object such as
+      `{"values": ["The Adventures of Tom Sawyer"]}` using only records the current user can see.
+    - **Values** · Pass `list_fields` to suggest each value in `language:en,fr`. Include fields in
+      `free_suggestions` to offer the text as typed, or in `literal_fields` to quote the chosen value.
+    - **Comparisons** · Use `lookups` and `examples` to suggest searches such as `title__icontains:world`.
+    - **Multiple forms** · Give each field a distinct `field_id` and accessible `label`. Set `name` to
+      change the query parameter and `scope_label` to show which collection the search covers.
+
+    [View and suggestion endpoint](tests/urls.py) · [Search template](tests/templates/books.html)
 
     ![Autocomplete offers three matching titles as the reader types title:Adve on a phone](https://raw.githubusercontent.com/ArchiveBox/django-abx-search/main/docs/images/input/titles.png)
     """

@@ -59,6 +59,7 @@
         document.querySelectorAll('.action-buttons, [data-show-selected]').forEach(function(el) {
             el.hidden = checked === 0
         })
+        fitToolbar()
         if (!checked) document.querySelectorAll('[data-reset-selection]').forEach(function(el) { el.value = el.dataset.resetSelection })
         if (!checked) document.querySelectorAll('.action-buttons [aria-expanded="true"]').forEach(function(el) { el.setAttribute('aria-expanded', 'false') })
     }
@@ -83,6 +84,9 @@
         const selectAllParam = summary.dataset.selectAllParam
         const mobileButton = summary.querySelector('[data-mobile-count]')?.closest('button')
         const mobileMenu = mobileButton?.popoverTargetElement
+        mobileMenu?.addEventListener('toggle', event => {
+            mobileButton.setAttribute('aria-expanded', String(event.newState === 'open'))
+        })
         const getSelectedCount = function() {
             const selectAcross = document.querySelector('div.actions input.select-across')?.value === '1'
             if (selectAcross) {
@@ -303,9 +307,62 @@
         })
     }
 
+    function fitToolbar() {
+        document.querySelectorAll('.actions-top .action-buttons[data-mobile-icons]').forEach(fitMobileActions)
+    }
+
+    // Count the actual controls, including those inside groups. The count
+    // badge and optional view switcher also consume space, so viewport width
+    // alone cannot tell us whether the search field will still be usable.
+    function fitMobileActions(buttons) {
+        const search = buttons.closest('#changelist')?.querySelector('#changelist-search')
+        if (!search) return
+        const mobile = !buttons.hidden && matchMedia('(max-width: 767px)').matches
+        const items = buttons.querySelectorAll(':scope > :not([role="group"], [hidden]), :scope > [role="group"] > :not([hidden])')
+        // A popover can reuse the actual form buttons. Groups and native
+        // selectors already open their own menus, so give those a second
+        // row when the toolbar has more than three actions.
+        const crowded = items.length > 3
+        const menu = mobile && crowded && !buttons.querySelector(':scope > :not(button)')
+        buttons.previousElementSibling.hidden = !menu
+        buttons.toggleAttribute('popover', menu)
+        if (!mobile || crowded) {
+            buttons.removeAttribute('data-inline')
+            return
+        }
+        const style = getComputedStyle(buttons)
+        const gap = parseFloat(style.getPropertyValue('--tool-gap'))
+        const size = parseFloat(style.getPropertyValue('--tool-height'))
+        // Add back the width already occupied inline so moving the buttons
+        // does not reverse the decision on the next resize.
+        const available = search.offsetWidth + (buttons.hasAttribute('data-inline') ? buttons.offsetWidth + 2 * gap : 0)
+        buttons.toggleAttribute('data-inline', available >= 148 + items.length * (size + gap) + gap)
+    }
+
+    // Streamed results replace the action form independently of search. Bind
+    // only the new controls so one selection can never trigger two POSTs.
+    function initialize(submit = submitAction) {
+        initFilters()
+        document.querySelectorAll('.action-buttons').forEach(buttons => {
+            const container = buttons.closest('.actions')
+            if (container.dataset.actionsReady) return
+            container.dataset.actionsReady = '1'
+            bindActionButtons(container, (action, control) => submit(container, action, control))
+            if (!container.querySelector('.action-summary')) {
+                container.closest('form').addEventListener('change', updateActionControlVisibility)
+            }
+        })
+        setupActionSummary()
+        setupEmbeddedChangelistSearch()
+        updateActionControlVisibility()
+    }
+
     window.djangoAdminChangeList = {
+        initialize,
         initFilters, submitAction, bindActionButtons, setupActionSummary, updateActionControlVisibility,
         submitEmbeddedChangelistSearch, setupEmbeddedChangelistSearch, compactCount
     }
     initFilters()
+    window.addEventListener('resize', fitToolbar)
+    window.addEventListener('pageshow', updateActionControlVisibility)
 }

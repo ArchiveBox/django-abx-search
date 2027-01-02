@@ -11,7 +11,10 @@ from django.db.models.lookups import EndsWith, Exact, GreaterThan, IRegex, Start
 
 @dataclass(frozen=True)
 class Term:
-    """One parsed condition. The field is an operator name, `word` for plain text or `literal` for a quoted phrase. For list fields, `items` preserves commas inside quoted values."""
+    """One search condition. For `author:"Jane Austen"`, `field` is `author` and `value` is
+    `Jane Austen`. Plain text uses the field `word` and a quoted phrase uses `literal`.
+    For list fields, iterate `term.operands()` to keep quoted commas and each value’s anchors intact.
+    """
 
     field: str
     value: str
@@ -49,7 +52,10 @@ class Term:
 
 @dataclass(frozen=True)
 class Expr:
-    """A group returned by `parse()`. The operator is `and`, `or` or `not` and the arguments are terms or nested expressions."""
+    """A group of search conditions. For `author:Wells OR author:Twain`, `op` is `"or"` and
+    `args` contains two terms. Groups can nest, so `~(author:Wells OR author:Twain)` wraps
+    that group in a `"not"` expression. A space between conditions means `"and"`.
+    """
 
     op: str
     args: tuple
@@ -62,12 +68,26 @@ JSON_STRING = json.JSONDecoder()
 
 
 def parse(source, *, django=False, operators=(), aliases=None, list_fields=(), text_field=None):
-    """Call from a search view to turn text into a single `Term` or a tree of `Expr` groups. Invalid input raises `ValueError`.
+    """Turn a search string into one `Term` or a tree of `Expr` groups. Pass the field names
+    supported by the view in `operators`. An alias lets readers use a shorter name for a field.
 
-    A term has a `field` and `value`. Each group combines its `args` with `and`, `or` or `not`. Supply
-    field names in `operators`. Check Django lookup paths separately before using them in a database
-    filter. An unquoted leading `^` or trailing `$` selects `startswith` or `endswith`, and both
-    together select `exact`. Pass a term to `substring()` or iterate `term.operands()` for a list.
+    ```python
+    from django_abx_search.language import parse
+
+    term = parse('by:"Jane Austen"', operators={"author"}, aliases={"by": "author"})
+    assert (term.field, term.value) == ("author", "Jane Austen")
+
+    languages = parse("language:en,fr", operators={"language"}, list_fields={"language"})
+    assert [item.value for item in languages.operands()] == ["en", "fr"]
+    ```
+
+    An unquoted `^` at the start of a value selects `startswith`, a trailing `$` selects
+    `endswith`, and both together select `exact`. Pass the term to `substring()` to apply
+    these comparisons. For example, `title:^"The Adventures"` matches titles starting with that phrase.
+
+    Handle a blank search before calling `parse()`. Empty or malformed queries raise `ValueError`.
+    Django lookup paths such as `title__icontains` can parse even when absent from `operators`.
+    Check the permitted fields and comparisons before building a database filter.
     """
     if len(source) > 4096:
         raise ValueError("Query exceeds 4096 characters")
@@ -249,6 +269,9 @@ def simplify(node, values):
 
 
 def has_uppercase(value):
+    """Return whether a search value contains an uppercase letter. For `title:world` the
+    value is `world`, so `substring()` can also find `World`.
+    """
     # Each operator decides from its decoded value. Field names, Boolean
     # keywords and neighboring operands never affect the decision.
     return any(char.isupper() for char in value)
@@ -360,9 +383,12 @@ class InsensitiveLiteral(Func):
 
 
 def substring(field, value, *, match_case=None):
-    """Use in `queryset.filter()` to find literal text anywhere in a field. It returns a Django `Q`
-    condition. Pass a parsed `Term` to honor anchors, or a string for literal text. Unanchored
-    text with uppercase letters matches case sensitively unless you set `match_case`.
+    """Build a Django `Q` condition that searches a field for literal text.
+    `books.filter(substring("title", "world"))` finds both *The Lost World* and
+    *The War of the Worlds*. Uppercase letters make an unanchored search case-sensitive.
+    Set `match_case=True` or `False` to override that choice.
+
+    Pass a parsed `Term` to use anchors. In a plain string, `^` and `$` match those characters literally.
     """
     lookup = ""
     if isinstance(value, Term):

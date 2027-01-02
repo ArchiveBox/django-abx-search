@@ -513,7 +513,11 @@
     }
     function submit() {
       menuOpen=false; showMenu(); hidden.value=query;
-      if (hidden.name === 'q') hidden.form?.requestSubmit();
+      // Embedded lists live inside the parent edit form. Searching the
+      // list must never submit that form or save unrelated edits.
+      const embedded = hidden.closest('[data-embedded-search]');
+      if (embedded) embedded.querySelector('.changelist-search-submit').click();
+      else if (hidden.name === 'q') hidden.form?.requestSubmit();
       else hidden.dispatchEvent(new Event('change',{bubbles:true}));
       // Start the request first, then finish the pending edit. A fast query
       // can settle before the typing timer and shift the results afterward.

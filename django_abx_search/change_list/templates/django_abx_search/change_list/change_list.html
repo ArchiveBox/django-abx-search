@@ -3,11 +3,13 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'django_abx_search/change_list/change_list.css' %}">
+  {% block change_list_styles %}<link rel="stylesheet" href="{% static 'django_abx_search/change_list/change_list.css' %}">{% endblock %}
 {% endblock %}
 
 {% block extrahead %}
   {{ block.super }}
+  {% block change_list_scripts %}
   <script src="{% static 'django_abx_search/change_list/controls.js' %}" defer></script>
   <script src="{% static 'django_abx_search/change_list/change_list.js' %}" defer></script>
+{% endblock %}
 {% endblock %}

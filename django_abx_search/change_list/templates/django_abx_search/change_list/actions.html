@@ -20,7 +20,10 @@
       <button type="submit" class="button" name="index" value="{{ action_index|default:0 }}">{% translate "Run" %}</button>
       {% if force_action_buttons or enhanced_actions < 11 %}</span>{% endif %}
       {% if force_action_buttons or enhanced_actions < 11 %}
-        <div class="action-buttons"{% if action_form.mobile_action_icons %} data-mobile-icons{% endif %} hidden>
+        {% if action_form.mobile_action_icons %}
+          <button type="button" class="action-menu-toggle" popovertarget="action-buttons-{{ action_index }}" hidden>{% translate "Actions" %} <span aria-hidden="true">▾</span></button>
+        {% endif %}
+        <div class="action-buttons"{% if action_form.mobile_action_icons %} id="action-buttons-{{ action_index }}" data-mobile-icons{% endif %} hidden>
           {% block actions-extra %}{% endblock %}
           {% block action_buttons %}
           {% include "django_abx_search/change_list/action_buttons.html" with action_choices=action_form.action.field.choices %}

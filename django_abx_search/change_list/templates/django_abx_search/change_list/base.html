@@ -29,30 +29,15 @@
 
 {% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list filters-collapsed{% if embedded_changelist %} embedded-change-list{% endif %}{% endblock %}
 
-{% if not is_popup %}
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-<span aria-hidden="true">&rsaquo;</span> <a href="{% url 'admin:app_list' app_label=cl.opts.app_label %}">{{ cl.opts.app_config.verbose_name }}</a>
-&rsaquo; <span>{{ cl.opts.verbose_name_plural|capfirst }}</span>
-</div>
+{% block nav-breadcrumbs %}
+  {% if not is_popup and not embedded_changelist %}{% include "django_abx_search/change_list/breadcrumbs.html" %}{% endif %}
 {% endblock %}
-{% endif %}
+{% block content_title %}{% if is_popup %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block coltype %}{% endblock %}
 
 {% block content %}
   <div id="content-main">
-    {# Newer versions of Django render object-tools in the header as well. #}
-    {% block changelist_tools %}
-      {% if not embedded_changelist %}
-        <ul class="object-tools">
-          {% block object-tools-items %}
-            {% change_list_object_tools %}
-          {% endblock %}
-        </ul>
-      {% endif %}
-    {% endblock %}
     {% if cl.formset and cl.formset.errors %}
         <p class="errornote">
         {% blocktranslate count counter=cl.formset.total_error_count %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}

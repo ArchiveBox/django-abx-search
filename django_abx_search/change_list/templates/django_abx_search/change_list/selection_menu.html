@@ -2,8 +2,8 @@
 {% firstof cl.display_result_count cl.result_count "0" as matches %}
 {% comment %}Keep Django's original counters and selection links below: its actions script
    and streamed results own the selection state, including select_across.{% endcomment %}
-<button type="button" class="button {{ prefix }}-count-toggle" aria-label="{% if action_form %}Selection and filters{% else %}Filters{% endif %}" aria-haspopup="menu" aria-expanded="false" popovertarget="{{ prefix }}-count-menu{{ menu_index }}">
-  <span class="{{ prefix }}-count-icon" aria-hidden="true"><svg class="{{ prefix }}-count-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v8l-4-2v-6Z"/></svg><svg class="{{ prefix }}-count-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg></span>
+<button type="button" class="button action-count-toggle{% if prefix != "action" %} {{ prefix }}-count-toggle{% endif %}" aria-label="{% if action_form %}Selection and filters{% else %}Filters{% endif %}" aria-haspopup="menu" aria-expanded="false" popovertarget="{{ prefix }}-count-menu{{ menu_index }}">
+  <span class="action-count-icon" aria-hidden="true"><svg class="action-count-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v8l-4-2v-6Z"/></svg><svg class="action-count-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg></span>
   <span data-mobile-count>{{ matches|compact_count }}</span>
 </button>
 <span id="{{ prefix }}-count-menu{{ menu_index }}" class="{{ menu_class }}" popover role="menu" aria-label="{% if action_form %}Selection and filters{% else %}Filters{% endif %}">
