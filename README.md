@@ -682,7 +682,7 @@ can also supply the next page while the search form stays in place.
 
 ```python
 class SearchAdminMixin:
-    def get_search_backend(self, request): ...
+    def get_search_backend(self, request) -> object | None: ...
 
     def get_search_operators(self, request): ...
 
@@ -701,7 +701,7 @@ model and the current user's scope.
 #### `SearchAdminMixin.get_search_backend`
 
 ```python
-def get_search_backend(self, request): ...
+def get_search_backend(self, request) -> object | None: ...
 ```
 
 Return a provider supporting search_model(queryset, term), or use Django alone.

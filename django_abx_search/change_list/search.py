@@ -33,7 +33,7 @@ class SearchAdminMixin:
 
     search_operator_fields = None
 
-    def get_search_backend(self, request):
+    def get_search_backend(self, request) -> object | None:
         """Return a provider supporting search_model(queryset, term), or use Django alone."""
         return
 
