@@ -72,17 +72,20 @@ function searchProgress(_pageSize, {matching = 'Matching results', providers = {
         const delta = now - received;
         let elapsed = (state?.ms || 0) + delta;
         let limit = state?.limit;
+        let idle = false;
         let title = limit == null ? 'Elapsed time' : 'Elapsed time / timeout';
         // A worker can reset its idle deadline by producing output. Of the
         // active deadlines show only the one that would stop the wait first.
         if (state?.idle != null && (limit == null || state.stall * 1000 - state.idle - delta < limit * 1000 - elapsed)) {
             elapsed = state.idle + delta;
             limit = state.stall;
+            idle = true;
             title = 'Time since last output / timeout';
         }
         if (timeout && (limit == null || timeout - (now - started) <= limit * 1000 - elapsed)) {
             elapsed = now - started;
             limit = timeout / 1000;
+            idle = false;
             title = 'Elapsed time / automatic search timeout';
         }
 
@@ -96,7 +99,7 @@ function searchProgress(_pageSize, {matching = 'Matching results', providers = {
         } else if (limit > 0) {
             bar.max = limit;
             bar.value = elapsed / 1000;
-            text = Math.floor(elapsed / 1000) + 's/' + Math.ceil(limit) + 's';
+            text = Math.floor(elapsed / 1000) + 's/' + Math.ceil(limit) + 's' + (idle ? ' idle' : '');
         } else {
             // A manual search can wait on SQL without a fixed deadline.
             // Page size and match counts say nothing about time remaining.
