@@ -1,5 +1,6 @@
 {% load i18n %}
 <nav class="breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  {% if parent_url and parent_label %}<a href="{{ parent_url }}">{{ parent_label }}</a>
+  {% else %}<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>{% endif %}
   <h1>{% if cl %}{{ cl.opts.verbose_name_plural|capfirst }}{% else %}{{ title }}{% endif %}</h1>
 </nav>
